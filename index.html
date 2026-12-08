@@ -88,12 +88,21 @@
 
             <div class="panel-more" id="panel-more">
               <div class="panel-row">
-                <div class="field range range-skin">
-                  <div class="range-head">
-                    <label for="skin">Skin</label>
-                    <output for="skin" id="skin-out">60%</output>
+                <div class="range-stack">
+                  <div class="field range range-skin">
+                    <div class="range-head">
+                      <label for="skin">Skin</label>
+                      <output for="skin" id="skin-out">60%</output>
+                    </div>
+                    <input type="range" id="skin" min="0" max="100" step="5" value="60" aria-valuetext="60 percent opacity" />
                   </div>
-                  <input type="range" id="skin" min="0" max="100" step="5" value="60" aria-valuetext="60 percent opacity" />
+                  <div class="field range range-bone">
+                    <div class="range-head">
+                      <label for="bone">Bone</label>
+                      <output for="bone" id="bone-out">100%</output>
+                    </div>
+                    <input type="range" id="bone" min="0" max="100" step="5" value="100" aria-valuetext="100 percent opacity" />
+                  </div>
                 </div>
                 <div class="switch-row">
                   <span class="switch-label" id="cleft-label">Chin cleft</span>

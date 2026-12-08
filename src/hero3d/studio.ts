@@ -57,6 +57,7 @@ export class Studio {
   private jaw = new Spring(0, 0.8, 0.45, 1e-3);
   private skin = new Spring(0, 1, 0.32, 1e-3);
   private reveal = new Spring(0, 1, 0.6, 1e-3);
+  private bone = new Spring(1, 1, 0.32, 1e-3);
   private emphasis = Object.fromEntries(HANDLE_IDS.map((id) => [id, new Spring(0, 1, 0.18, 1e-3)])) as Record<HandleId, Spring>;
   private skinTarget = 0.6;
   private handlesVisible = true;
@@ -307,6 +308,13 @@ export class Studio {
     if (this.skin.target !== 0 || this.skin.value !== 0 || !this.parts) {
       if (reducedMotion.matches) this.skin.set(this.skinTarget); else this.skin.target = this.skinTarget;
     }
+    this.invalidate();
+  }
+
+  /** Bone (and teeth) opacity, 0 to 1. Mirrors setSkin so the viewer can read either layer alone. */
+  setBone(opacity: number) {
+    const v = clamp(opacity, 0, 1);
+    if (reducedMotion.matches) this.bone.set(v); else this.bone.target = v;
     this.invalidate();
   }
 
@@ -584,7 +592,7 @@ export class Studio {
   private renderFrame(dt: number): boolean {
     const t0 = performance.now();
     let moving = false;
-    for (const s of [this.projection, this.cleft, this.jaw, this.skin, this.reveal]) moving = s.step(dt) || moving;
+    for (const s of [this.projection, this.cleft, this.jaw, this.skin, this.bone, this.reveal]) moving = s.step(dt) || moving;
     const active = this.drag?.id ?? null;
     for (const id of HANDLE_IDS) {
       const e = this.emphasis[id];
@@ -603,6 +611,15 @@ export class Studio {
     this.skinMat.userData.uniforms.uOpacity.value = skinOpacity;
     this.parts!.skin.visible = !this.face && skinOpacity > 0.004;
     this.face?.setOpacity(skinOpacity);
+
+    // Bone and enamel fade together. Below full opacity they stop writing depth so the skin shell
+    // and the far side of the jaw stay readable through them.
+    const boneOpacity = this.bone.value;
+    for (const m of [this.mats[0], this.mats[1]]) {
+      m.opacity = boneOpacity;
+      m.transparent = boneOpacity < 0.995;
+      m.depthWrite = boneOpacity > 0.6;
+    }
 
     const { height } = this.size();
     this.overlay!.update({

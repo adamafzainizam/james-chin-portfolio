@@ -23,6 +23,13 @@ for m in bpy.data.materials:
         b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(0.86,0.81,0.70,1); b.inputs['Roughness'].default_value=0.42
         try: b.inputs['Coat Weight'].default_value=0.25
         except Exception: pass
+        # multiply the baked vertex AO (ao.py) into the base colour
+        nt=m.node_tree
+        if not any(n.type=='VERTEX_COLOR' for n in nt.nodes):
+            vc=nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name='Color'
+            mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs[0].default_value=1.0
+            mx.inputs[6].default_value=(0.86,0.81,0.70,1)
+            nt.links.new(vc.outputs['Color'],mx.inputs[7]); nt.links.new(mx.outputs[2],b.inputs['Base Color'])
     if m.name.startswith('Skin'):
         b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(0.72,0.78,0.74,1); b.inputs['Alpha'].default_value=0.22; b.inputs['Roughness'].default_value=0.25
         try: m.surface_render_method='BLENDED'; m.use_backface_culling=False; m.show_transparent_back=False

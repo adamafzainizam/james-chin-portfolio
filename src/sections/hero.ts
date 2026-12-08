@@ -6,8 +6,8 @@ import { clamp, hasWebGL, whenIdle } from '../lib/env';
 import type { Hero, Measure } from '../hero3d';
 import { mountSheet } from '../ui/sheet';
 
-type State = { projection: number; cleft: boolean; skin: number };
-const DEFAULT: State = { projection: 0, cleft: false, skin: 60 };
+type State = { projection: number; cleft: boolean; skin: number; bone: number };
+const DEFAULT: State = { projection: 0, cleft: false, skin: 60, bone: 100 };
 
 const $ = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -25,6 +25,8 @@ export function initHero() {
   const projectionOut = $<HTMLOutputElement>('#projection-out');
   const skin = $<HTMLInputElement>('#skin');
   const skinOut = $<HTMLOutputElement>('#skin-out');
+  const bone = $<HTMLInputElement>('#bone');
+  const boneOut = $<HTMLOutputElement>('#bone-out');
   const cleft = $<HTMLButtonElement>('#cleft');
   const roPog = $('#ro-pog');
   const roLab = $('#ro-lab');
@@ -135,6 +137,11 @@ export function initHero() {
     skin.setAttribute('aria-valuetext', `${state.skin} percent opacity`);
     fill(skin, 0, state.skin);
 
+    bone.value = String(state.bone);
+    boneOut.value = `${state.bone}%`;
+    bone.setAttribute('aria-valuetext', `${state.bone} percent opacity`);
+    fill(bone, 0, state.bone);
+
     cleft.setAttribute('aria-checked', String(state.cleft));
     drawPoster();
     if (!live3d) showMeasure(measureFromProjection(state.projection));
@@ -150,6 +157,7 @@ export function initHero() {
     if (!prev || prev.projection !== state.projection) hero.setProjection(state.projection);
     if (!prev || prev.cleft !== state.cleft) hero.setCleft(state.cleft);
     if (!prev || prev.skin !== state.skin) hero.setSkin(state.skin / 100);
+    if (!prev || prev.bone !== state.bone) hero.setBone(state.bone / 100);
   }
 
   /** Apply a change. `commit` records it for undo (on release, not per frame). */
@@ -185,6 +193,7 @@ export function initHero() {
   projection.addEventListener('focus', () => { committed = state; });
 
   skin.addEventListener('input', () => set({ skin: Number(skin.value) }, false));
+  bone.addEventListener('input', () => set({ bone: Number(bone.value) }, false));
   cleft.addEventListener('click', () => set({ cleft: !state.cleft }, true));
 
   btnHandles.addEventListener('click', () => {

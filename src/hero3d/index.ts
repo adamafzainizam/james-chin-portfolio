@@ -35,6 +35,7 @@ export interface Hero {
   setProjection(mm: number): void;
   setCleft(on: boolean): void;
   setSkin(opacity: number): void;
+  setBone(opacity: number): void;
   /** Called with the plan's measurements whenever they change, at most once per frame. */
   onMeasure(cb: (m: Measure) => void): void;
   /** Called after changes that start in 3D (handle drags, keys, undo, redo, reset) and after setCleft. */
@@ -48,7 +49,7 @@ function unavailable(el: HTMLElement): Hero {
   const noop = () => {};
   return {
     loadFace: noop, clearFace: noop, setHandlesVisible: noop, undo: noop, redo: noop, reset: noop,
-    snapshot: async () => new Blob(), setProjection: noop, setCleft: noop, setSkin: noop,
+    snapshot: async () => new Blob(), setProjection: noop, setCleft: noop, setSkin: noop, setBone: noop,
     onMeasure: noop, onState: noop, dispose: noop,
   };
 }
@@ -77,6 +78,7 @@ export function mountHero(el: HTMLElement): Hero {
       studio.emitState();
     },
     setSkin: (o) => { if (!failed) studio.setSkin(o); },
+    setBone: (o) => { if (!failed) studio.setBone(o); },
     setHandlesVisible: (on) => { if (!failed) studio.setHandlesVisible(on); },
     onMeasure: (cb) => studio.onMeasure(cb),
     onState: (cb) => studio.onState(cb),

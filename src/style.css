@@ -434,6 +434,7 @@ input[type='range']:focus-visible { outline-offset: 2px; }
 .range-scale .zero { position: absolute; left: 37.5%; transform: translateX(-50%); }
 
 .panel-more { display: grid; gap: 0.8rem; }
+.range-stack { display: grid; gap: 0.8rem; }
 .panel-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem; align-items: end; }
 
 .switch-row { display: flex; align-items: center; gap: 0.6rem; padding-bottom: 0.2rem; font-size: 0.8125rem; }
