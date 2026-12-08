@@ -6,7 +6,8 @@ Design read: Experience portfolio for studio hiring reviewers, deadpan clinical-
 Dr. James Chin, MBBS, FRCS (Plast), Kuala Lumpur. Does one thing: chins. 14 years, 2,143 procedures. Pronounced cleft chin (mentum cleft) is the clinic mark and the signature procedure, "The Cleft".
 
 ## Voice
-Dry. Short sentences. Exact numbers. Treats the chin as the most important structure on the face and never explains why. "We do one thing. It sits 38 millimetres below the lower lip." No exclamation marks, no emoji, no em-dashes.
+Singular only: "I" (James speaking) or "Dr. Chin". No "we", "our", "us" in any visible text, alt text or microcopy: this is one person's portfolio, not a clinic or an agency.
+Dry. Short sentences. Exact numbers. Treats the chin as the most important structure on the face and never explains why. "I do one thing. It sits 38 millimetres below the lower lip." No exclamation marks, no emoji, no em-dashes.
 
 ## Theme and palette (dark surgical theatre, one theme, light variant via prefers-color-scheme and a toggle)
 - Ink `#0E1412`, Raised `#151D1A`, Line `#26322D`, Text `#E6EBE7`, Muted `#8C9A93`
@@ -50,7 +51,7 @@ Contracts:
 Hero entry (hierarchy), slider-to-model coupling (feedback), procedure rail pin (storytelling), case stack (storytelling), button press (feedback). One marquee at most, probably none. No cursor effects.
 
 ## Humour budget (six jokes, all deadpan)
-The cleft as logo and procedure; "We do one thing"; exactness about millimetres; a patient testimonial about a chin; a 404 titled "No chin found"; the footer disclaimer ("Dr. Chin is fictional. His chin is not.").
+The cleft as logo and procedure; "I do one thing"; exactness about millimetres; a patient testimonial about a chin; a 404 titled "No chin found"; the footer disclaimer ("Dr. Chin is fictional. His chin is not.").
 
 ## Craft gates
 360px to 4K, keyboard accessible, visible focus, reduced motion, WCAG AA, clean console, Lighthouse 90+, fonts self-hosted, 3D lazy loaded, `min-h-[100dvh]`, no hand-rolled icon SVG paths (use Phosphor), no fake-precise spec tables.

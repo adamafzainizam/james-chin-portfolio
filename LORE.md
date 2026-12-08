@@ -18,13 +18,14 @@ He offers both directions: creating, refining and reducing a chin cleft. Most co
 - Hero line: "One feature. Fourteen years of research, most of it personal."
 - Practice paragraph: the single sincere sentence above.
 - Procedures: The Cleft (create / refine / reduce), Advancement, Reduction, Sliding genioplasty. One lore-callback name at most.
-- Case files: SIMULATED projection outcomes on generated silhouettes. No before/after patient photos. Joke: "In accordance with regulations, we do not show befores."
+- Case files: SIMULATED projection outcomes on generated silhouettes. No before/after patient photos. Joke: "In accordance with regulations, I do not show befores."
 - One short testimonial about a chin (fictional, flagged fictional in footer).
 - Face-map scan CTA: "You may be a candidate. You may also simply be correct." Scan flow language: "compare to reference", "explore projection". Never "correct your flaw". Opt-out line: "Your chin is already within tolerance."
 - Footer: "Dr. Chin is fictional. His chin is not." / "The logo is not stylised. That is his chin."
 - 404: "No chin found." plus "This page has a gap in it. Dr. Chin can relate."
 
 ## Guardrails
+Voice: singular only. First person "I" (as James) or third person "Dr. Chin". Never "we", "our" or "us" anywhere in the site: it is one man's portfolio, not a practice or a studio. Say "my work", "my method".
 No real school, hospital or patient names. No mocking any real condition. No exclamation marks, emoji, em-dashes. Six jokes total across the site.
 
 Architect: strong with changes (0.8). Pragmatist: strong with changes (0.8). Researcher: strong with changes (0.8). Skeptic: rethink, keep the contradiction, drop the wound (0.75). Resolved: keep the backstory but shrink it to one flat sentence and put the weight on the contradiction.
