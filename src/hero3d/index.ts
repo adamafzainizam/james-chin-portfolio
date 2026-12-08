@@ -24,13 +24,8 @@ export type Measure = {
 /** The plan as edited in 3D. `jawWidth` is the gonial width change per side, in mm. */
 export type PlanState = { projectionMm: number; cleft: boolean; jawWidth: number };
 
-export interface FaceMesh {
-  positions: Float32Array; uvs: Float32Array; indices: Uint16Array; texture: ImageBitmap;
-  chinIdx: number[]; jawIdx: number[]; jawWidthM: number; chinHeightM: number;
-}
-
 export interface Hero {
-  loadFace(mesh: FaceMesh): void; clearFace(): void; setHandlesVisible(on: boolean): void;
+  setHandlesVisible(on: boolean): void;
   undo(): void; redo(): void; reset(): void; snapshot(): Promise<Blob>;
   setProjection(mm: number): void;
   setCleft(on: boolean): void;
@@ -48,7 +43,7 @@ function unavailable(el: HTMLElement): Hero {
   el.dispatchEvent(new CustomEvent('hero:unavailable', { bubbles: true }));
   const noop = () => {};
   return {
-    loadFace: noop, clearFace: noop, setHandlesVisible: noop, undo: noop, redo: noop, reset: noop,
+    setHandlesVisible: noop, undo: noop, redo: noop, reset: noop,
     snapshot: async () => new Blob(), setProjection: noop, setCleft: noop, setSkin: noop, setBone: noop,
     onMeasure: noop, onState: noop, dispose: noop,
   };
@@ -86,8 +81,6 @@ export function mountHero(el: HTMLElement): Hero {
     redo: live(() => studio.redo()),
     reset: live(() => studio.reset()),
     snapshot: () => (failed ? Promise.resolve(new Blob()) : studio.snapshot()),
-    loadFace: (mesh) => { if (!failed) studio.loadFace(mesh); },
-    clearFace: live(() => studio.clearFace()),
     dispose: () => studio.dispose(),
   };
 }

@@ -10,17 +10,14 @@ import redo from '@phosphor-icons/core/regular/arrow-clockwise.svg?raw';
 import reset from '@phosphor-icons/core/regular/arrows-counter-clockwise.svg?raw';
 import download from '@phosphor-icons/core/regular/download-simple.svg?raw';
 import hand from '@phosphor-icons/core/regular/hand-grabbing.svg?raw';
-import scan from '@phosphor-icons/core/regular/scan-smiley.svg?raw';
-import x from '@phosphor-icons/core/regular/x.svg?raw';
 import warning from '@phosphor-icons/core/regular/warning-circle.svg?raw';
 import check from '@phosphor-icons/core/regular/check.svg?raw';
 import github from '@phosphor-icons/core/regular/github-logo.svg?raw';
-import caret from '@phosphor-icons/core/regular/caret-up.svg?raw';
 import arrows from '@phosphor-icons/core/regular/arrows-left-right.svg?raw';
 
 const icons: Record<string, string> = {
   sun, moon, 'arrow-right': arrowRight, 'arrow-left': arrowLeft, undo, redo, reset,
-  download, hand, scan, x, warning, check, github, caret, arrows,
+  download, hand, warning, check, github, arrows,
 };
 
 export function icon(name: string): string {

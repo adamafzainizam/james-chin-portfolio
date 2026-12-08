@@ -54,7 +54,6 @@
           <svg class="poster" id="poster" viewBox="0 0 240 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false"></svg>
           <div class="stage-canvas" id="hero-canvas" role="img" aria-label="Side view of a skull, jaw and translucent skin. The planning controls move the chin."></div>
           <p class="stage-status" id="stage-status" role="status"></p>
-          <div class="scan-host" id="scan-host" role="region" aria-label="Face scan" hidden></div>
 
           <div class="panel" id="panel" role="group" aria-labelledby="panel-title">
             <button class="sheet-grip" id="sheet-grip" type="button" aria-expanded="true" aria-controls="panel-more">
@@ -118,12 +117,6 @@
                 <button class="tool" id="tool-redo" type="button" disabled><span data-icon="redo"></span><span>Redo</span></button>
                 <button class="tool" id="tool-reset" type="button"><span data-icon="reset"></span><span>Reset</span></button>
                 <button class="tool" id="tool-save" type="button"><span data-icon="download"></span><span>Save my profile</span></button>
-              </div>
-
-              <div class="scan-row">
-                <button class="button button-quiet" id="scan-start" type="button" aria-describedby="scan-privacy"><span data-icon="scan"></span>Scan my face</button>
-                <button class="text-button" id="scan-clear" type="button" hidden><span data-icon="x"></span>Clear scan</button>
-                <p class="privacy" id="scan-privacy">Runs in your browser. Nothing is uploaded.</p>
               </div>
             </div>
           </div>

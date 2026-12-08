@@ -35,10 +35,6 @@ export function initHero() {
   const btnRedo = $<HTMLButtonElement>('#tool-redo');
   const btnReset = $<HTMLButtonElement>('#tool-reset');
   const btnSave = $<HTMLButtonElement>('#tool-save');
-  const btnScan = $<HTMLButtonElement>('#scan-start');
-  const btnClear = $<HTMLButtonElement>('#scan-clear');
-  const privacy = $('#scan-privacy');
-  const scanHost = $('#scan-host');
 
   let state: State = { ...DEFAULT };
   let hero: Hero | null = null;
@@ -341,16 +337,10 @@ export function initHero() {
   }
 
   /* ------------------------------------------------------------- 3D */
-  let resolveHero!: (h: Hero | null) => void;
-  const heroReady = new Promise<Hero | null>((r) => { resolveHero = r; });
-
   const webgl = hasWebGL();
   if (!webgl) {
     stage.dataset.state = 'fallback';
-    btnScan.hidden = true;
-    privacy.hidden = true;
     announce('3D is off in this browser, so this is the planning drawing. It works the same way.', true);
-    resolveHero(null);
   } else {
     whenIdle(async () => {
       try {
@@ -369,7 +359,6 @@ export function initHero() {
         });
         if (canvasHost.dataset.stub === 'true') {
           // Contract stub: no canvas. Keep the poster as the working view.
-          resolveHero(hero);
           return;
         }
         stage.dataset.state = 'loading';
@@ -380,45 +369,13 @@ export function initHero() {
         btnUndo.disabled = false;
         btnRedo.disabled = false;
         announce('');
-        resolveHero(hero);
       } catch (err) {
         stage.dataset.state = 'fallback';
         announce('The 3D model did not load, so this is the planning drawing. It works the same way.', true);
-        resolveHero(null);
         console.warn(err);
       }
     });
   }
-
-  /* ------------------------------------------------------------ scan */
-  btnScan.addEventListener('click', async () => {
-    btnScan.disabled = true;
-    try {
-      const h = await heroReady;
-      if (!h) { announce('Scanning needs the 3D model, which is not available here.'); return; }
-      scanHost.hidden = false;
-      const { startScan } = await import('../scan');
-      const mesh = await startScan(scanHost);
-      if (mesh) {
-        h.loadFace(mesh);
-        btnClear.hidden = false;
-        announce('Face mapped from one camera frame. An estimate, not a medical scan.');
-      }
-    } catch {
-      announce('The scan could not start. The planning tools still work without it.');
-    } finally {
-      scanHost.hidden = true;
-      scanHost.replaceChildren();
-      btnScan.disabled = false;
-      if (!btnClear.hidden) btnClear.focus(); else btnScan.focus();
-    }
-  });
-  btnClear.addEventListener('click', () => {
-    hero?.clearFace();
-    btnClear.hidden = true;
-    btnScan.focus();
-    announce('Scan cleared.');
-  });
 
   mountSheet($('#panel'), $('#sheet-grip'), $('#panel-more'));
   render();

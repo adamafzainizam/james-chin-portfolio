@@ -6,7 +6,6 @@ import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js
 import {
   ADVANCE_MM, JAW_MM, LABIOMENTAL_BASE_DEG, POGONION_BASE_MM, RETRACT_MM, labiomentalRaw, readAnatomy, type Anatomy,
 } from './anatomy';
-import { FaceLayer } from './face';
 import { History, JAW_MAX, JAW_MIN, NEUTRAL, PROJECTION_MAX, PROJECTION_MIN, type Plan } from './history';
 import { loadHead, type HeadParts } from './loader';
 import { boneMaterial, depthOnlyMaterial, disposeMaterial, enamelMaterial, shellMaterial } from './materials';
@@ -14,7 +13,7 @@ import { createOrbit, Pendulum, placeCamera, setDistanceLimits } from './orbit';
 import { HANDLE_IDS, Overlay, type HandleId, type Palette } from './overlay';
 import { Spring, rubberband } from './springs';
 import { FOV, Lighting, createRenderer, frame } from './stage';
-import type { FaceMesh, Measure, PlanState } from './index';
+import type { Measure, PlanState } from './index';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -41,7 +40,6 @@ export class Studio {
   private parts: HeadParts | null = null;
   private anatomy: Anatomy | null = null;
   private overlay: Overlay | null = null;
-  private face: FaceLayer | null = null;
   private skinMat = shellMaterial({ layer: 'near' });
   private skinBackMat = shellMaterial({ layer: 'far', uniforms: this.skinMat.userData.uniforms });
   private headCentre = new Vector3(0, 0, 0.01);
@@ -280,7 +278,6 @@ export class Studio {
     // Warm skin tones for the edge and the slices; a cold green rim read as glass.
     u.uRim.value.set(p.light ? '#A86F57' : '#E9C2AC');
     u.uLine.value.set(p.light ? '#6B4A3C' : '#F2DCCF');
-    this.face?.setRim(u.uRim.value, u.uLine.value);
   }
 
   /* --------------------------------------------------------------- the plan */
@@ -377,26 +374,6 @@ export class Studio {
       cleft: p.cleft,
       jawWidthMm: p.jaw,
     };
-  }
-
-  /* ------------------------------------------------------------- face scan */
-
-  loadFace(mesh: FaceMesh) {
-    if (!this.parts || !this.anatomy) return;
-    this.clearFace();
-    this.face = new FaceLayer(mesh, this.parts, this.anatomy, this.skinMat.userData.uniforms);
-    this.face.setRim(this.skinMat.userData.uniforms.uRim.value, this.skinMat.userData.uniforms.uLine.value);
-    this.parts.root.add(this.face.object);
-    this.parts.skin.visible = false;
-    this.invalidate();
-  }
-
-  clearFace() {
-    if (!this.face || !this.parts) return;
-    this.face.dispose();
-    this.face = null;
-    this.parts.skin.visible = true;
-    this.invalidate();
   }
 
   /* ------------------------------------------------------------------ input */
@@ -638,7 +615,6 @@ export class Studio {
 
     this.influences(this.projection.value, this.cleft.value, this.jaw.value, this.boneMorph);
     for (let i = 0; i < 4; i++) this.skinMorph[i] = this.boneMorph[i];
-    this.face?.apply(this.boneMorph);
 
     const skinOpacity = this.skin.value;
     const su = this.skinMat.userData.uniforms;
@@ -646,10 +622,9 @@ export class Studio {
     this.camera.updateMatrixWorld();
     su.uCenterDepth.value = -this.headCentre.clone().applyMatrix4(this.camera.matrixWorldInverse).z;
     // Material visibility, not mesh visibility: the bone's depth children must keep drawing.
-    const showSkin = !this.face && skinOpacity > 0.004;
+    const showSkin = skinOpacity > 0.004;
     this.skinMat.visible = showSkin;
     this.skinBackMat.visible = showSkin;
-    this.face?.setOpacity(skinOpacity);
 
     // Bone and teeth fade together through opacity only. Flags never change, so nothing pops at any
     // value; the depth pass above keeps the faded bone a single clean layer.
@@ -671,7 +646,7 @@ export class Studio {
       emphasis: Object.fromEntries(HANDLE_IDS.map((id) => [id, clamp(this.emphasis[id].value, 0, 1)])) as Record<HandleId, number>,
       pressed: this.pressed,
       cleft: clamp(this.cleft.value, 0, 1),
-      showMidline: !this.face,
+      showMidline: true,
     });
 
     this.renderer.render(this.scene, this.camera);
@@ -726,7 +701,6 @@ export class Studio {
     for (const id of this.timers) clearTimeout(id);
     for (const off of this.listeners) off();
     this.controls?.dispose();
-    this.face?.dispose();
     this.overlay?.dispose();
     this.parts?.root.traverse((o) => (o as Mesh).geometry?.dispose());
     for (const m of [...this.mats, this.skinMat, this.skinBackMat, this.depthMat]) disposeMaterial(m);

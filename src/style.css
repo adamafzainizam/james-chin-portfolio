@@ -378,13 +378,6 @@ input[type='range']:focus-visible { outline-offset: 2px; }
 }
 .stage-status:empty { display: none; }
 
-.scan-host {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  background: var(--surface);
-}
-
 /* Studio panel: a translucent instrument tray over the canvas. */
 .panel {
   position: absolute;
@@ -488,10 +481,6 @@ input[type='range']:focus-visible { outline-offset: 2px; }
 .tool:disabled [data-icon] { opacity: 0.5; }
 .tool[aria-pressed='true'] [data-icon] { color: var(--coral); }
 .tool:focus-visible { outline-offset: -3px; }
-
-.scan-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 1rem; }
-.scan-row .button { min-height: 2.5rem; padding-block: 0.45rem; font-size: 0.875rem; }
-.privacy { flex-basis: 100%; font-size: 0.75rem; color: var(--muted); }
 
 /* -------------------------------------------------------------- sections */
 .section-title {

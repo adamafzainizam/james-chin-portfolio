@@ -71,16 +71,12 @@ export function enamelMaterial() {
 }
 
 /**
- * The soft-tissue shell. With `map`, it becomes the visitor's face-mapped skin:
- * the photo replaces the flat tone and a per-vertex `edge` attribute (1 inside,
- * 0 at the open rim) fades the mesh out towards its boundary.
- *
- * `layer` splits the shell around the bone: 'far' keeps back faces and front
+ * The soft-tissue shell. `layer` splits the shell around the bone: 'far' keeps back faces and front
  * faces beyond the head centre (the far ear, the inside of the far cheek) and is
  * drawn before the bone; 'near' keeps only the near front faces and is drawn
- * after it. Without it the material draws every face (the face-scan layer).
+ * after it. Without it the material draws every face.
  */
-export function shellMaterial(opts: { map?: Texture; edgeFade?: boolean; layer?: 'near' | 'far'; uniforms?: ShellUniforms } = {}) {
+export function shellMaterial(opts: { layer?: 'near' | 'far'; uniforms?: ShellUniforms } = {}) {
   const uniforms: ShellUniforms = opts.uniforms ?? {
     uOpacity: { value: 0.6 },
     uCenterDepth: { value: 1 },
@@ -91,8 +87,7 @@ export function shellMaterial(opts: { map?: Texture; edgeFade?: boolean; layer?:
     uLineStep: { value: 0.008 },
   };
   const m = new MeshPhysicalMaterial({
-    color: opts.map ? new Color(1, 1, 1) : new Color(0.62, 0.47, 0.41),
-    map: opts.map ?? null,
+    color: new Color(0.62, 0.47, 0.41),
     roughness: 0.42,
     metalness: 0,
     sheen: 0.6,
@@ -104,23 +99,19 @@ export function shellMaterial(opts: { map?: Texture; edgeFade?: boolean; layer?:
     side: DoubleSide,
     forceSinglePass: !!opts.layer,
   });
-  const edge = !!opts.edgeFade;
   const layer = opts.layer ?? 'all';
   m.userData.uniforms = uniforms;
-  m.customProgramCacheKey = () => `hero-shell-${edge ? 'edge' : 'plain'}-${layer}`;
+  m.customProgramCacheKey = () => `hero-shell-${layer}`;
   m.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vHeroPos;
-        ${edge ? 'attribute float edge; varying float vEdge;' : ''}`)
+        varying vec3 vHeroPos;`)
       .replace('#include <project_vertex>', `#include <project_vertex>
-        vHeroPos = transformed;
-        ${edge ? 'vEdge = edge;' : ''}`);
+        vHeroPos = transformed;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vHeroPos;
-        ${edge ? 'varying float vEdge;' : ''}
         uniform float uOpacity, uFadeLow, uFadeHigh, uLineStep, uCenterDepth;
         uniform vec3 uRim, uLine;`)
       .replace('#include <opaque_fragment>', `
@@ -141,7 +132,6 @@ export function shellMaterial(opts: { map?: Texture; edgeFade?: boolean; layer?:
           outgoingLight = mix(outgoingLight, uRim, fres * 0.22) + uRim * fres * 0.06 + uLine * slice * 0.03;
           a *= ${layer === 'all' ? 'gl_FrontFacing' : 'nearLayer'} ? 1.0 : 0.32;
           a *= smoothstep(uFadeLow, uFadeHigh, vHeroPos.y);
-          ${edge ? 'a *= smoothstep(0.0, 1.0, vEdge);' : ''}
           diffuseColor.a = clamp(a, 0.0, 1.0);
         }
         #include <opaque_fragment>`);
