@@ -25,7 +25,8 @@
 //    inverse is applied, so a slightly turned or tilted head comes out
 //    facing -Y with the eyes level.
 // 5. Depth clean-up: MediaPipe's z is relative and noisy, so it is smoothed
-//    over the mesh (two Laplacian passes on Y only) and then blended 35 %
+//    over the mesh (two Laplacian passes on Y only, face-oval vertices held)
+//    and then blended 35 %
 //    towards the canonical face's depth at the same landmark. Without the
 //    prior a single frame often gives a flat or bulging "mask" profile.
 // 6. Origin: the midpoint of landmarks 234 and 454, the face-contour points
@@ -79,6 +80,21 @@ const NEIGHBOURS: number[][] = (() => {
     sets[a].add(b); sets[a].add(c); sets[b].add(a); sets[b].add(c); sets[c].add(a); sets[c].add(b);
   }
   return sets.map((s) => [...s]);
+})();
+
+/** Vertices on the open edge of the mesh (the face oval). Laplacian smoothing
+ *  would pull them towards the interior and flatten the sides, so they keep
+ *  their own depth. */
+const BOUNDARY: Uint8Array = (() => {
+  const count = new Map<number, number>();
+  for (let t = 0; t < CANONICAL_TRIS.length; t += 3) for (let k = 0; k < 3; k++) {
+    const a = CANONICAL_TRIS[t + k], b = CANONICAL_TRIS[t + (k + 1) % 3];
+    const key = a < b ? a * 1000 + b : b * 1000 + a;
+    count.set(key, (count.get(key) ?? 0) + 1);
+  }
+  const out = new Uint8Array(N);
+  for (const [key, c] of count) if (c === 1) { out[Math.floor(key / 1000)] = 1; out[key % 1000] = 1; }
+  return out;
 })();
 
 function get(p: ArrayLike<number>, i: number): V3 { return [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]]; }
@@ -202,6 +218,7 @@ export function buildGeometry(lm: Landmark[], W: number, H: number, crop: Crop, 
   for (let pass = 0; pass < 2; pass++) {
     const next = new Float32Array(N);
     for (let i = 0; i < N; i++) {
+      if (BOUNDARY[i]) { next[i] = ys[i]; continue; }
       const nb = NEIGHBOURS[i];
       let sum = 0;
       for (const j of nb) sum += ys[j];

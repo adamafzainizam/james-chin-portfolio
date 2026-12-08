@@ -22,7 +22,7 @@ type Hint = 'searching' | 'multiple' | 'far' | 'near' | 'centre' | 'turned' | 'd
 const COPY = {
   title: 'Scan my face',
   privacy: 'Runs in your browser. Nothing is uploaded or stored.',
-  loading: 'Loading the face model, about 19 MB. It stays on this device.',
+  loading: 'Loading the face model, about 19 MB.',
   starting: 'Waiting for the camera.',
   capture: 'Capture in 3 seconds',
   cancel: 'Cancel',
@@ -47,7 +47,7 @@ const COPY = {
     dark: 'Too dark. Face a window or a lamp.',
     bright: 'Too bright. Step out of direct light.',
     flat: 'The light is flat. Try facing a window.',
-    ready: 'Good. Hold still and capture.',
+    ready: 'Face found. Hold still, then capture.',
   } satisfies Record<Hint, string>,
   errors: {
     denied: 'Camera access is blocked. Allow it in your browser\'s site settings, then try again.',
