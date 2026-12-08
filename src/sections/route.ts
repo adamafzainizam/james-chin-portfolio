@@ -1,6 +1,6 @@
 // Hash routes. Section anchors (#work) scroll as usual; anything shaped like a
 // path (#/something) is a page that does not exist, so it gets the 404.
-import { lateral } from '../lib/profile';
+import { lateral, fadeDef } from '../lib/profile';
 
 export function initRoutes() {
   const page = document.querySelector<HTMLElement>('#page')!;
@@ -13,7 +13,8 @@ export function initRoutes() {
   const missing = lateral({ proj: -26, drop: -14, fold: 6 });
   const expected = lateral({});
   svg.innerHTML = `
-    <path class="face" d="${missing.fill}"/>
+    ${fadeDef('nf-fade')}
+    <path class="face" fill="url(#nf-fade)" d="${missing.fill}"/>
     <path class="ghost" d="${expected.line}"/>
     <path class="contour" d="${missing.line}"/>`;
 

@@ -52,7 +52,7 @@ export function initContact() {
     if (firstBad) { firstBad.el.focus(); return; }
 
     const first = rules[0].el.value.trim().split(/\s+/)[0];
-    doneText.textContent = `Thank you, ${first}. This form is a demonstration, so nothing was sent. For a real chin, write to the address on the left.`;
+    doneText.textContent = `Thank you, ${first}. This form is a demonstration, so nothing was sent. For a real chin, use the email address instead.`;
     form.hidden = true;
     done.hidden = false;
     done.focus();

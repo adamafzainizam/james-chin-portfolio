@@ -1,7 +1,7 @@
 // The hero studio: a 2D planning poster that works on its own, upgraded to the
 // 3D model (src/hero3d) after first paint when WebGL is available. Every
 // control drives both, so nothing depends on the 3D chunk arriving.
-import { lateral, measureFromProjection, UNIT } from '../lib/profile';
+import { lateral, measureFromProjection, fadeDef, LIP_X, UNIT } from '../lib/profile';
 import { clamp, hasWebGL, whenIdle } from '../lib/env';
 import type { Hero, Measure } from '../hero3d';
 import { mountSheet } from '../ui/sheet';
@@ -46,27 +46,33 @@ export function initHero() {
   const future: State[] = [];
 
   /* ------------------------------------------------------------ poster */
+  // The drawing faces left, toward the name, so the chin stays clear of the
+  // panel. Geometry is drawn facing right and mirrored; labels are not.
+  const X = (x: number) => 240 - x;
   poster.innerHTML = `
-    <g class="ruler" aria-hidden="true"></g>
-    <path class="face"/>
-    <line class="lipline" x1="186" y1="124" x2="186" y2="268"/>
-    <path class="contour"/>
-    <line class="measure" y1="0" y2="0"/>
-    <line class="measure end-a" y1="0" y2="0"/>
-    <line class="measure end-b" y1="0" y2="0"/>
-    <line class="cleft-mark" y1="0" y2="0"/>
-    <text class="label-coral measure-label" text-anchor="start"></text>
-    <text class="lip-label" x="190" y="276">lip line</text>
-    <circle class="pog-hit" r="11" fill="transparent"/>
-    <circle class="pog" r="3.2"/>`;
+    ${fadeDef('poster-fade')}
+    <g class="ruler"></g>
+    <g transform="matrix(-1 0 0 1 240 0)">
+      <path class="face" fill="url(#poster-fade)"/>
+      <line class="lipline" x1="${LIP_X}" y1="128" x2="${LIP_X}" y2="262"/>
+      <path class="contour"/>
+      <line class="measure" y1="0" y2="0"/>
+      <line class="measure end-a" y1="0" y2="0"/>
+      <line class="measure end-b" y1="0" y2="0"/>
+      <line class="cleft-mark" y1="0" y2="0"/>
+      <circle class="pog-hit" r="11" fill="transparent"/>
+      <circle class="pog" r="3.2"/>
+    </g>
+    <text class="label-coral measure-label" text-anchor="end"></text>
+    <text class="lip-label" x="${X(LIP_X) + 4}" y="270">lip line</text>`;
 
   // Millimetre ruler along the bottom of the drawing, read from the lip line.
   const ruler = poster.querySelector('.ruler')!;
   let ticks = '';
-  for (let mm = -18; mm <= 22; mm++) {
-    const x = 186 + mm * UNIT;
+  for (let mm = -22; mm <= 18; mm++) {
+    const x = X(LIP_X) - mm * UNIT;
     const long = mm % 5 === 0;
-    ticks += `<line class="tick" x1="${x}" y1="290" x2="${x}" y2="${long ? 282 : 286}"/>`;
+    ticks += `<line class="tick" x1="${x}" y1="292" x2="${x}" y2="${long ? 283 : 288}"/>`;
   }
   ruler.innerHTML = ticks;
 
@@ -84,20 +90,20 @@ export function initHero() {
     contour.setAttribute('d', g.line);
     const y = g.pogonion.y;
     const [line, a, b] = measure;
-    line.setAttribute('x1', '186'); line.setAttribute('x2', String(g.pogonion.x));
+    line.setAttribute('x1', String(LIP_X)); line.setAttribute('x2', String(g.pogonion.x));
     line.setAttribute('y1', String(y)); line.setAttribute('y2', String(y));
-    for (const [el, x] of [[a, 186], [b, g.pogonion.x]] as const) {
+    for (const [el, x] of [[a, LIP_X], [b, g.pogonion.x]] as const) {
       el.setAttribute('x1', String(x)); el.setAttribute('x2', String(x));
       el.setAttribute('y1', String(y - 4)); el.setAttribute('y2', String(y + 4));
     }
     measureLabel.textContent = fmtMm(state.projection);
-    measureLabel.setAttribute('x', String(Math.max(186, g.pogonion.x) + 8));
+    measureLabel.setAttribute('x', String(X(Math.max(LIP_X, g.pogonion.x)) - 8));
     measureLabel.setAttribute('y', String(y + 2.5));
     pog.setAttribute('cx', String(g.pogonion.x)); pog.setAttribute('cy', String(y));
     pogHit.setAttribute('cx', String(g.pogonion.x)); pogHit.setAttribute('cy', String(y));
     // A chin cleft is a front-view feature; in profile it is marked on the chin.
-    cleftMark.setAttribute('x1', String(g.pogonion.x - 12)); cleftMark.setAttribute('x2', String(g.pogonion.x - 12));
-    cleftMark.setAttribute('y1', String(y - 6)); cleftMark.setAttribute('y2', String(y + 10));
+    cleftMark.setAttribute('x1', String(g.pogonion.x + 7)); cleftMark.setAttribute('x2', String(g.pogonion.x + 7));
+    cleftMark.setAttribute('y1', String(y - 7)); cleftMark.setAttribute('y2', String(y + 7));
     cleftMark.classList.toggle('is-on', state.cleft);
   }
 
@@ -239,7 +245,7 @@ export function initHero() {
   });
   pogHit.addEventListener('pointermove', (e) => {
     if (!pogDrag) return;
-    const mm = pogDrag.startMm + (e.clientX - pogDrag.startX) * pogDrag.k;
+    const mm = pogDrag.startMm - (e.clientX - pogDrag.startX) * pogDrag.k; // mirrored: left is forward
     const snapped = clamp(Math.round(mm * 2) / 2, -6, 10);
     if (snapped !== state.projection) set({ projection: snapped }, false);
   });
@@ -279,7 +285,7 @@ export function initHero() {
     const src = poster.querySelectorAll('*');
     clone.querySelectorAll('*').forEach((el, i) => {
       const cs = getComputedStyle(src[i]);
-      for (const p of ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'visibility', 'font-family', 'font-size'])
+      for (const p of ['stop-color', 'stop-opacity', 'fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'visibility', 'font-family', 'font-size'])
         (el as SVGElement).style.setProperty(p, cs.getPropertyValue(p));
       if (el.classList.contains('cleft-mark') && !state.cleft) (el as SVGElement).style.opacity = '0';
     });
@@ -300,8 +306,8 @@ export function initHero() {
       ctx.fillStyle = css.getPropertyValue('--text').trim();
       ctx.font = '500 30px "Geist Mono", monospace';
       const m = measureFromProjection(state.projection);
-      ctx.fillText(`Pogonion ${m.pogonionMm.toFixed(1)} mm   Labiomental ${m.labiomentalDeg.toFixed(1)}°`, 64, 1440);
-      ctx.fillText(`Projection ${fmtMm(state.projection)}${state.cleft ? '   Chin cleft' : ''}`, 64, 1392);
+      ctx.fillText(`Pogonion ${m.pogonionMm.toFixed(1)} mm   Labiomental ${m.labiomentalDeg.toFixed(1)}°`, 64, 128);
+      ctx.fillText(`Projection ${fmtMm(state.projection)}${state.cleft ? '   Chin cleft' : ''}`, 64, 80);
       return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('toBlob'))), 'image/png'));
     } finally {
       URL.revokeObjectURL(url);
@@ -390,7 +396,7 @@ export function initHero() {
         announce('Face mapped from one camera frame. An estimate, not a medical scan.');
       }
     } catch {
-      announce('The scan could not start. The studio still works without it.');
+      announce('The scan could not start. The planning tools still work without it.');
     } finally {
       scanHost.hidden = true;
       scanHost.replaceChildren();
