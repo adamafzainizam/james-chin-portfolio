@@ -7,19 +7,19 @@ def P(*a, **k): parts.append(ell(*a, seg=32, ring=16, **k))
 P('v',(0,0.020,0.058),(0.078,0.093,0.074)); P('occ',(0,0.072,0.022),(0.058,0.050,0.056))
 P('face',(0,-0.064,-0.016),(0.062,0.052,0.074))
 for s in (-1,1):
-    P('cheek',(s*0.050,-0.060,-0.026),(0.026,0.034,0.030))
+    P('cheek',(s*0.048,-0.060,-0.028),(0.021,0.030,0.026))
     P('ear',(s*0.078,0.026,0.000),(0.008,0.024,0.032))
-    P('jawang',(s*0.054,0.014,-0.066),(0.026,0.046,0.038))
+    P('jawang',(s*0.056,0.016,-0.070),(0.020,0.040,0.034))
     P('wing',(s*0.013,-0.113,-0.020),(0.009,0.011,0.009))
 P('brow',(0,-0.082,0.046),(0.054,0.016,0.013))
 # nose
-P('bridge',(0,-0.106,0.014),(0.010,0.022,0.032)); P('tip',(0,-0.124,-0.010),(0.0125,0.014,0.012))
+P('bridge',(0,-0.108,0.014),(0.0115,0.025,0.036)); P('tip',(0,-0.128,-0.011),(0.0145,0.016,0.0135))
 # lips and mouth region
 P('ulip',(0,-0.100,-0.049),(0.024,0.010,0.0075)); P('llip',(0,-0.099,-0.066),(0.022,0.010,0.0085))
 # chin pad over the mentum (soft tissue, wraps pogonion at about y -0.102)
 P('chinpad',(0,-0.094,-0.094),(0.030,0.019,0.024))
 # neck
-bpy.ops.mesh.primitive_cylinder_add(vertices=40,radius=0.052,depth=0.10,location=(0,0.034,-0.130)); neck=bpy.context.active_object; neck.name='neck'; parts.append(neck)
+bpy.ops.mesh.primitive_cone_add(vertices=40,radius1=0.052,radius2=0.044,depth=0.11,location=(0,0.034,-0.125)); neck=bpy.context.active_object; neck.name='neck'; parts.append(neck)
 bpy.ops.object.select_all(action='DESELECT')
 for o in parts: o.select_set(True)
 bpy.context.view_layer.objects.active=parts[0]; bpy.ops.object.join()
