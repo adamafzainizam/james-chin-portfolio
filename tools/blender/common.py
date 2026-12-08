@@ -28,5 +28,5 @@ def mat(name, color, rough=0.5, alpha=1.0, metal=0.0):
     return m
 
 def smooth(o, levels=0):
-    bpy.context.view_layer.objects.active=o
-    bpy.ops.object.shade_smooth()
+    # per mesh, not the selection: the operator only touches selected objects
+    o.data.shade_smooth()

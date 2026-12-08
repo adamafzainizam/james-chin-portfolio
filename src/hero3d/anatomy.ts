@@ -34,8 +34,8 @@ export function readAnatomy(parts: HeadParts): Anatomy {
 
   const pogonion = bone.nearest(new Vector3(0, -0.0899, 0.102), (i) => Math.abs(bx(i)) < 0.004);
   const gonion: [number, number] = [
-    bone.nearest(new Vector3(-0.066, -0.076, -0.026)),
-    bone.nearest(new Vector3(0.066, -0.076, -0.026)),
+    bone.nearest(new Vector3(-0.0465, -0.0705, 0.034)),
+    bone.nearest(new Vector3(0.0465, -0.0705, 0.034)),
   ];
   const cleftPoint = bone.nearest(new Vector3(0, -0.097, 0.104), (i) => Math.abs(bx(i)) < 0.003);
 
@@ -45,10 +45,10 @@ export function readAnatomy(parts: HeadParts): Anatomy {
   const weight = new Float32Array(bone.count);
   for (let i = 0; i < bone.count; i++) weight[i] = adv[i * 3 + 2] / (ADVANCE_MM / 1000);
   const outer = (m: MorphedMesh) => (a: number, b: number, c: number) => {
-    // Normal points away from the arch's centre line (x = 0, z = 0.03).
+    // Normal points away from the arch's centre line (x = 0, z = 0.06).
     let s = 0;
     for (const i of [a, b, c]) {
-      s += m.normals[i * 3] * m.base[i * 3] + m.normals[i * 3 + 2] * (m.base[i * 3 + 2] - 0.03);
+      s += m.normals[i * 3] * m.base[i * 3] + m.normals[i * 3 + 2] * (m.base[i * 3 + 2] - 0.06);
     }
     return s > 0;
   };

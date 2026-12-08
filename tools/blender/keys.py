@@ -19,7 +19,7 @@ def local_subdiv(obj,cuts=2):
     ed=[e for e in bm.edges if all(chin_region(v.co) for v in e.verts)]
     bmesh.ops.subdivide_edges(bm,edges=ed,cuts=cuts,use_grid_fill=True)
     bm.to_mesh(obj.data); bm.free(); obj.data.update()
-for n,c in (('Mandible',1),('Skin',2)): local_subdiv(O[n],c); print(n,'verts',len(O[n].data.vertices))
+# the scan meshes are dense enough at the chin; no local subdivision needed (local_subdiv kept for reference)
 
 def bone_w(co):    # genioplasty segment: front-lower chin block
     return ss(-0.068,-0.080,co.z)*ss(-0.030,-0.062,co.y)*(1-ss(0.020,0.036,abs(co.x)))
@@ -29,7 +29,7 @@ def cleft_w(co,sx):
     if co.y>-0.088: return 0.0
     wx=math.exp(-(co.x/sx)**2); wz=max(0.0,1-((co.z+0.094)/0.016)**2); return wx*wz
 def gonion_w(co):
-    g=Vector((math.copysign(0.058,co.x),0.026,-0.074)); return math.exp(-((co-g).length**2)/(2*0.030**2))
+    g=Vector((math.copysign(0.0465,co.x),-0.034,-0.0705)); return math.exp(-((co-g).length**2)/(2*0.028**2))
 
 def add_keys(obj, wfun, follow, cleft_depth, cleft_sx):
     me=obj.data; obj.shape_key_add(name='Basis',from_mix=False)

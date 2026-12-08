@@ -42,6 +42,7 @@ export function boneMaterial() {
 export function enamelMaterial() {
   return new MeshPhysicalMaterial({
     color: new Color(0.93, 0.92, 0.88),
+    vertexColors: true, // baked occlusion, as on the bone
     roughness: 0.26,
     clearcoat: 0.6,
     clearcoatRoughness: 0.18,
