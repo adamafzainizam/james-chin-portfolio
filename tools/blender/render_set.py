@@ -7,9 +7,10 @@ O = bpy.data.objects; scene = bpy.context.scene
 OUT = os.path.expanduser('~/Documents/james-chin-portfolio/tools/renders')
 os.makedirs(OUT, exist_ok=True)
 scene.eevee.taa_render_samples = 128   # clean teeth edges and orbit floors
-for n in ('Mandible', 'Skin'):
-    O[n].data.shape_keys.key_blocks['JawWidth'].slider_min = -1.0
-    O[n].data.shape_keys.key_blocks['Asym'].slider_min = -1.0
+for n in ('Mandible', 'Teeth_Lower', 'Skin'):
+    kb = O[n].data.shape_keys.key_blocks
+    kb['JawWidth'].slider_min = -1.0
+    if 'Asym' in kb: kb['Asym'].slider_min = -1.0
 
 CAMS = {  # name: (camera location, target, lens mm); framed on the lower face
     'profile':  ((-0.80, -0.060, -0.060), (0, -0.060, -0.060), 95),
@@ -26,7 +27,7 @@ PROJECTS = {
 }
 
 def setstate(vals):
-    for n in ('Mandible', 'Skin'):
+    for n in ('Mandible', 'Teeth_Lower', 'Skin'):
         kb = O[n].data.shape_keys.key_blocks
         for k in kb:
             if k.name != 'Basis': k.value = 0.0

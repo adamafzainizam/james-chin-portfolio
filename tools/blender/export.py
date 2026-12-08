@@ -6,7 +6,7 @@ for m in bpy.data.materials:
         except Exception: pass
         try: m.blend_method='BLEND'
         except Exception: pass
-for n in ('Mandible','Skin'):
+for n in ('Mandible','Teeth_Lower','Skin'):
     kb=bpy.data.objects[n].data.shape_keys.key_blocks
     for k in kb:
         if k.name!='Basis': k.value=0.0

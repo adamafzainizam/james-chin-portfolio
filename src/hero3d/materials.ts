@@ -3,16 +3,17 @@
 // The shell is a MeshPhysicalMaterial with a small fragment injection rather
 // than a hand-written ShaderMaterial, so it keeps three's lighting, morph
 // targets and colour management for free. What the injection adds:
-// - fresnel alpha: nearly clear face-on, a lit rim at grazing angles, so the
-//   bone always reads through and the silhouette still reads as a head;
-// - back faces drawn much fainter than front faces (the studio draws them as a
-//   separate BackSide pass before the bone, the front faces after it);
+// - fresnel alpha: lighter face-on, denser and warmer at grazing angles, so the
+//   bone reads through and the silhouette still reads as a head;
+// - back faces and the far side drawn much fainter than the near front faces
+//   (the studio draws them as a 'far' layer before the bone, the near front
+//   faces as a 'near' layer after it);
 // - a height fade so the neck dissolves instead of ending in a cut;
-// - fine horizontal contour lines from screen-space derivatives, like slices
-//   of a scan, with no texture.
+// - very faint horizontal contour lines from screen-space derivatives, like
+//   slices of a scan, with no texture.
 
 import {
-  Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, type Material, type Side, type Texture,
+  Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, type Material, type Texture,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 
@@ -29,6 +30,8 @@ export function depthOnlyMaterial() {
 
 export type ShellUniforms = {
   uOpacity: { value: number };
+  /** view-space distance from the camera to the head centre; splits near and far layers */
+  uCenterDepth: { value: number };
   uRim: { value: Color };
   uLine: { value: Color };
   uFadeLow: { value: number };
@@ -71,12 +74,18 @@ export function enamelMaterial() {
  * The soft-tissue shell. With `map`, it becomes the visitor's face-mapped skin:
  * the photo replaces the flat tone and a per-vertex `edge` attribute (1 inside,
  * 0 at the open rim) fades the mesh out towards its boundary.
+ *
+ * `layer` splits the shell around the bone: 'far' keeps back faces and front
+ * faces beyond the head centre (the far ear, the inside of the far cheek) and is
+ * drawn before the bone; 'near' keeps only the near front faces and is drawn
+ * after it. Without it the material draws every face (the face-scan layer).
  */
-export function shellMaterial(opts: { map?: Texture; edgeFade?: boolean; side?: Side; uniforms?: ShellUniforms } = {}) {
+export function shellMaterial(opts: { map?: Texture; edgeFade?: boolean; layer?: 'near' | 'far'; uniforms?: ShellUniforms } = {}) {
   const uniforms: ShellUniforms = opts.uniforms ?? {
     uOpacity: { value: 0.6 },
-    uRim: { value: new Color('#7FB8A4') },
-    uLine: { value: new Color('#C9DDD5') },
+    uCenterDepth: { value: 1 },
+    uRim: { value: new Color('#E9C2AC') },
+    uLine: { value: new Color('#F2DCCF') },
     uFadeLow: { value: -0.168 },
     uFadeHigh: { value: -0.112 },
     uLineStep: { value: 0.008 },
@@ -92,11 +101,13 @@ export function shellMaterial(opts: { map?: Texture; edgeFade?: boolean; side?: 
     specularIntensity: 0.35,
     transparent: true,
     depthWrite: false,
-    side: opts.side ?? DoubleSide,
+    side: DoubleSide,
+    forceSinglePass: !!opts.layer,
   });
   const edge = !!opts.edgeFade;
+  const layer = opts.layer ?? 'all';
   m.userData.uniforms = uniforms;
-  m.customProgramCacheKey = () => `hero-shell-${edge ? 'edge' : 'plain'}`;
+  m.customProgramCacheKey = () => `hero-shell-${edge ? 'edge' : 'plain'}-${layer}`;
   m.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -110,10 +121,12 @@ export function shellMaterial(opts: { map?: Texture; edgeFade?: boolean; side?: 
       .replace('#include <common>', `#include <common>
         varying vec3 vHeroPos;
         ${edge ? 'varying float vEdge;' : ''}
-        uniform float uOpacity, uFadeLow, uFadeHigh, uLineStep;
+        uniform float uOpacity, uFadeLow, uFadeHigh, uLineStep, uCenterDepth;
         uniform vec3 uRim, uLine;`)
       .replace('#include <opaque_fragment>', `
         {
+          bool nearLayer = gl_FrontFacing && vViewPosition.z < uCenterDepth;
+          ${layer === 'near' ? 'if (!nearLayer) discard;' : layer === 'far' ? 'if (nearLayer) discard;' : ''}
           float ndv = abs(dot(normalize(normal), normalize(vViewPosition)));
           float fres = pow(1.0 - ndv, 2.2);
           // Slices every uLineStep metres of height, one pixel wide at any zoom.
@@ -122,9 +135,11 @@ export function shellMaterial(opts: { map?: Texture; edgeFade?: boolean; side?: 
           float slice = 1.0 - smoothstep(0.0, w * 1.2, abs(fract(s - 0.5) - 0.5));
           slice *= smoothstep(2.5, 0.6, w); // drop the lines where they would alias into a fill
           float o = uOpacity;
-          float a = o * (0.1 + 0.9 * fres) + o * o * 0.62 + slice * 0.07 * o;
-          outgoingLight = mix(outgoingLight, uRim, fres * 0.5) + uRim * fres * 0.25 + uLine * slice * 0.08;
-          a *= gl_FrontFacing ? 1.0 : 0.32;
+          // A soft, warm wax: a body that builds with opacity, a gentle edge, and slice lines kept
+          // as a faint texture rather than a glassy wireframe.
+          float a = o * (0.2 + 0.5 * fres) + o * o * 0.5 + slice * 0.025 * o;
+          outgoingLight = mix(outgoingLight, uRim, fres * 0.22) + uRim * fres * 0.06 + uLine * slice * 0.03;
+          a *= ${layer === 'all' ? 'gl_FrontFacing' : 'nearLayer'} ? 1.0 : 0.32;
           a *= smoothstep(uFadeLow, uFadeHigh, vHeroPos.y);
           ${edge ? 'a *= smoothstep(0.0, 1.0, vEdge);' : ''}
           diffuseColor.a = clamp(a, 0.0, 1.0);

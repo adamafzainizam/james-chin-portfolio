@@ -27,24 +27,34 @@ D = np.abs(D)
 gx, gy, gz = [(i0[k] + np.arange(dims[k])) * VOX for k in range(3)]
 X, Y, Z = np.meshgrid(gx, gy, gz, indexing='ij', sparse=True)
 
-# --- tissue depth field (metres): landmark depths blended with Gaussian weights
+# --- tissue depth field (metres): landmark depths blended with Gaussian weights. Positions are
+# taken from the bone as it sits after scan.py (closed bite): glabella z 0.045, nasion z 0.034,
+# nasal bones end z 0.020, subspinale z -0.015, upper incisal edge z -0.052, B point z -0.072,
+# pogonion (0,-0.102,-0.090), menton z -0.098, gonion (±0.047,-0.032,-0.074), condyle z -0.013.
 MID = [  # (y, z, depth mm) on the midline
-    (-0.002, 0.116, 5.0), (-0.095, 0.075, 4.5), (-0.103, 0.052, 5.5), (-0.100, 0.040, 6.5),
-    (-0.115, 0.022, 3.0), (-0.106, -0.022, 12.5), (-0.109, -0.040, 13.0), (-0.108, -0.056, 14.0),
-    (-0.100, -0.074, 11.0), (-0.102, -0.090, 11.5), (-0.090, -0.099, 7.5), (0.085, 0.030, 6.0),
-    (0.040, 0.100, 5.5),
+    (-0.002, 0.116, 5.5), (-0.075, 0.090, 5.0), (-0.098, 0.065, 5.0), (-0.102, 0.045, 5.5),
+    (-0.100, 0.034, 6.5), (-0.111, 0.020, 3.0), (-0.097, -0.015, 14.0), (-0.103, -0.030, 12.5),
+    (-0.107, -0.045, 11.5), (-0.104, -0.058, 12.0), (-0.099, -0.072, 11.0), (-0.102, -0.090, 11.5),
+    (-0.095, -0.097, 7.5), (0.080, 0.030, 6.0), (0.040, 0.100, 5.5), (0.075, -0.040, 9.0),
 ]
 BIL = [  # (x, y, z, depth mm), mirrored
-    (0.033, -0.095, 0.050, 7.0), (0.033, -0.088, 0.008, 8.5), (0.052, -0.072, 0.000, 10.0),
-    (0.062, -0.020, -0.008, 9.0), (0.062, 0.000, 0.012, 10.0), (0.050, -0.080, 0.030, 6.0),
-    (0.062, -0.035, 0.045, 10.0), (0.060, -0.020, 0.028, 12.0), (0.045, -0.060, -0.018, 22.0), (0.047, -0.034, -0.071, 12.0), (0.037, -0.070, -0.030, 22.0),
-    (0.050, -0.047, -0.048, 19.0), (0.036, -0.066, -0.080, 17.0), (0.052, -0.028, -0.038, 17.0),
-    (0.020, -0.097, -0.085, 10.0), (0.055, 0.030, 0.080, 5.5), (0.045, 0.060, 0.020, 6.0),
-    (0.020, -0.105, -0.030, 13.0),
+    (0.033, -0.093, 0.046, 6.0),   # supraorbital
+    (0.033, -0.087, 0.000, 7.5),   # infraorbital
+    (0.050, -0.075, -0.005, 10.0), # zygoma (cheek fullness)
+    (0.062, -0.030, -0.002, 8.0),  # zygomatic arch
+    (0.060, -0.055, 0.035, 5.0),   # temple, a slight hollow behind the orbital rim
+    (0.062, -0.020, 0.045, 7.5),   # temporalis
+    (0.045, -0.072, -0.030, 20.0), # buccal
+    (0.038, -0.088, -0.040, 16.0), # canine, nasolabial
+    (0.052, -0.040, -0.040, 19.0), # masseter
+    (0.047, -0.032, -0.074, 9.0),  # gonion: the jaw angle reads through
+    (0.036, -0.066, -0.088, 9.5),  # mandibular border
+    (0.020, -0.095, -0.090, 10.0), # chin, lateral
+    (0.055, 0.030, 0.080, 5.5), (0.045, 0.060, 0.020, 6.0),
 ]
 L = [(0.0, y, z, d) for y, z, d in MID] + [(s * x, y, z, d) for x, y, z, d in BIL for s in (-1, 1)]
 num = np.zeros(D.shape, np.float32); den = np.full(D.shape, 1e-4, np.float32)
-SIG = 0.016
+SIG = 0.015
 for x, y, z, d in L:
     w = np.exp(-((X - x) ** 2 + (Y - y) ** 2 + (Z - z) ** 2) / (2 * SIG * SIG)).astype(np.float32)
     num += w * d * 0.001; den += w
@@ -59,6 +69,14 @@ def blur(A, r, passes=3):
             A = (c[tuple(hi)] - c[tuple(lo)]) / (2 * r + 1)
     return A.astype(np.float32)
 F = blur(D, 3) - DEPTH
+# closing: union with a heavily blurred copy. Hollows (temple, below the cheekbone, the sigmoid
+# notch, under the jaw) fill the way muscle and fat fill them, while convex forms keep their shape.
+# The chin and the labiomental fold are held out, so the chin stays exactly on the bone.
+CHIN = np.exp(-((X / 0.022) ** 2 + ((Y + 0.105) / 0.020) ** 2 + ((Z + 0.078) / 0.022) ** 2)).astype(np.float32)
+F = np.minimum(F, blur(F, 4, 3) + 0.0006 + 0.006 * CHIN)
+# never thinner than 4.5 mm: the blur undercuts thin bone (the zygomatic arch), which would poke
+# through the shell and punch holes in it at low Bone opacity
+F = np.minimum(F, D - 0.0045)
 
 # --- soft shapes (signed distances), merged with a smooth minimum
 def smin(a, b, k):
@@ -69,44 +87,80 @@ def ellip(c, r):
     k0 = np.sqrt(px * px + py * py + pz * pz)
     k1 = np.sqrt((px / r[0]) ** 2 + (py / r[1]) ** 2 + (pz / r[2]) ** 2)
     return (k0 * (k0 - 1) / np.maximum(k1, 1e-6)).astype(np.float32)
-def capsule(a, b, ra, rb):
+def capsule(a, b, ra, rb, sx=1.0):
     a, b = np.array(a), np.array(b); ba = b - a
-    pa = [X - a[0], Y - a[1], Z - a[2]]
+    pa = [(X - a[0]) / sx, Y - a[1], Z - a[2]]; ba = np.array([ba[0] / sx, ba[1], ba[2]])
     h = np.clip((pa[0] * ba[0] + pa[1] * ba[1] + pa[2] * ba[2]) / (ba @ ba), 0, 1)
     d = np.sqrt((pa[0] - ba[0] * h) ** 2 + (pa[1] - ba[1] * h) ** 2 + (pa[2] - ba[2] * h) ** 2)
     return (d - (ra + (rb - ra) * h)).astype(np.float32)
+def plane(n, p):   # signed distance to a half space (inside where negative)
+    n = np.array(n, float); n /= np.linalg.norm(n)
+    return ((X - p[0]) * n[0] + (Y - p[1]) * n[1] + (Z - p[2]) * n[2]).astype(np.float32)
+
+EYE_Z, EYE_Y, EYE_X, EYE_R = 0.020, -0.0795, 0.0325, 0.0120
 S = []
 for s in (-1, 1):
-    S.append((ellip((s * 0.033, -0.077, 0.028), (0.0125, 0.0125, 0.0120)), 0.004))   # eyeball
-    S.append((ellip((s * 0.031, -0.084, 0.036), (0.016, 0.008, 0.009)), 0.006))      # upper lid fold
-    S.append((ellip((s * 0.0115, -0.121, -0.010), (0.0080, 0.0095, 0.0065)), 0.011))  # nostril wing
-    S.append((ellip((s * 0.077, 0.010, 0.004), (0.0055, 0.018, 0.029)), 0.002))     # ear
-    S.append((ellip((s * 0.036, 0.022, -0.110), (0.017, 0.030, 0.048)), 0.010))     # sternocleidomastoid
-S.append((capsule((0, -0.107, 0.036), (0, -0.131, 0.002), 0.0060, 0.0085), 0.005))   # nasal dorsum
-S.append((ellip((0, -0.132, -0.004), (0.0100, 0.0100, 0.0095)), 0.008))             # nasal tip
-S.append((capsule((0, -0.130, -0.010), (0, -0.114, -0.019), 0.0060, 0.0075), 0.005))  # columella
-S.append((ellip((0, -0.116, -0.039), (0.021, 0.0060, 0.0055)), 0.007))              # upper lip
-S.append((ellip((0, -0.114, -0.055), (0.019, 0.0065, 0.0062)), 0.007))              # lower lip
-S.append((capsule((0, 0.020, -0.050), (0, 0.032, -0.205), 0.048, 0.050), 0.012))    # neck
-S.append((ellip((0, -0.030, -0.094), (0.036, 0.042, 0.016)), 0.012))                # submental, throat
-S.append((ellip((0, 0.005, 0.040), (0.058, 0.075, 0.060)), 0.0))                    # brain case core
+    ex = s * EYE_X
+    S.append((ellip((ex, EYE_Y, EYE_Z), (EYE_R, EYE_R, EYE_R)), 0.0015))                           # globe
+    S.append((ellip((ex, -0.083, EYE_Z + 0.002), (0.019, 0.0085, 0.0135)), 0.006))               # orbital fat and lids, fills the socket
+    # upper lid: a shell a little larger than the globe, kept above the lid line
+    S.append((smax(ellip((ex, EYE_Y, EYE_Z + 0.0005), (0.0133, 0.0133, 0.0133)), -plane((0, 0.25, 1), (ex, EYE_Y, EYE_Z + 0.001)), 0.0015), 0.002))
+    # lower lid, thinner, below the lid line
+    S.append((smax(ellip((ex, EYE_Y, EYE_Z), (0.0128, 0.0128, 0.0128)), plane((0, 0.3, 1), (ex, EYE_Y, EYE_Z - 0.0045)), 0.0015), 0.002))
+    S.append((capsule((s * 0.016, -0.1035, 0.046), (s * 0.044, -0.0925, 0.044), 0.0030, 0.0022), 0.010))   # brow ridge, soft
+    S.append((ellip((s * 0.0128, -0.1165, -0.0115), (0.0072, 0.0085, 0.0062)), 0.006))           # nostril wing
+    S.append((ellip((s * 0.052, -0.042, -0.012), (0.017, 0.042, 0.046)), 0.020))                  # side of the face: masseter, parotid, temporalis
+    S.append((ellip((s * 0.044, -0.072, -0.028), (0.016, 0.020, 0.024)), 0.016))                  # buccal fat under the cheekbone
+    S.append((capsule((s * 0.026, 0.010, -0.075), (s * 0.016, -0.022, -0.165), 0.0110, 0.0085), 0.022))  # sternocleidomastoid: a faint line inside the neck column, not a lump
+    # ear: a tilted disc with a rolled rim and a hollow, between brow and nose base
+    ec = np.array([s * 0.077, 0.004, 0.011])
+    S.append((ellip(ec, (0.0045, 0.0145, 0.0285)), 0.004))
+    rim = [(0.0, -0.010, 0.020), (0.0, 0.0, 0.027), (0.0, 0.010, 0.022), (0.0, 0.0145, 0.006), (0.0, 0.011, -0.012), (0.0, 0.002, -0.024)]
+    for (dx, dy, dz), (dx2, dy2, dz2) in zip(rim[:-1], rim[1:]):
+        S.append((capsule(ec + (s * 0.002, dy, dz), ec + (s * 0.002, dy2, dz2), 0.0024, 0.0024), 0.002))
+S.append((capsule((0, -0.1055, 0.031), (0, -0.1305, -0.0015), 0.0042, 0.0062), 0.004))  # nasal dorsum, straight
+S.append((ellip((0, -0.110, 0.004), (0.0125, 0.012, 0.022)), 0.006))                     # nasal side walls: a wedge, not a tube
+S.append((ellip((0, -0.1300, -0.0050), (0.0088, 0.0085, 0.0078)), 0.005))               # tip
+S.append((capsule((0, -0.1285, -0.0105), (0, -0.1165, -0.0190), 0.0040, 0.0048), 0.004))  # columella to subnasale
+S.append((ellip((0, -0.1155, -0.0400), (0.0225, 0.0064, 0.0058)), 0.007))              # upper lip
+S.append((ellip((0, -0.1135, -0.0555), (0.0200, 0.0066, 0.0060)), 0.007))              # lower lip
+S.append((ellip((0, -0.1080, -0.0940), (0.020, 0.0100, 0.0110)), 0.010))              # chin pad
+S.append((ellip((0, -0.042, -0.086), (0.040, 0.046, 0.021)), 0.014))                 # floor of the mouth and submandibular tissue: joins jaw and neck
+# neck: an elliptical column that tapers towards the head and slopes back as it goes down
+S.append((capsule((0, 0.000, -0.062), (0, 0.028, -0.210), 0.045, 0.050, sx=0.92), 0.016))
 for d, k in S: F = smin(F, d, k) if k > 0 else np.minimum(F, d)
-# mouth line between the lips
-F = smax(F, -ellip((0, -0.128, -0.0465), (0.024, 0.010, 0.0012)), 0.0015)
+# closed mouth line: a shallow groove between the lips, not a slit
+F = smax(F, -ellip((0, -0.1240, -0.0478), (0.0235, 0.0050, 0.0008)), 0.0012)
+# eyelid line: a shallow groove where the lids meet
+for s in (-1, 1):
+    F = smax(F, -ellip((s * EYE_X, EYE_Y - EYE_R - 0.0015, EYE_Z - 0.0018), (0.0115, 0.0025, 0.0007)), 0.0008)
+# ear hollow (concha)
+for s in (-1, 1):
+    F = smax(F, -ellip((s * 0.0815, 0.006, 0.006), (0.0030, 0.0075, 0.0110)), 0.0015)
 # neck base
-F = np.maximum(F, (-0.178 - Z).astype(np.float32))
+F = np.maximum(F, (-0.180 - Z).astype(np.float32))
 
-# --- flood fill from the border: anything not reachable from outside is inside
-out = np.zeros(F.shape, bool); free = F > 0
+# --- inside or outside: flood fill from the border through free space that is at least 2.2 mm
+#     from the surface, then grow back by that much. Thin openings (between the lips, nostrils,
+#     the lid line) cannot let the fill into the mouth, nose or orbits, so no inner surface wraps
+#     the teeth or lines a socket; everything the fill does not reach becomes solid.
+free = F > 0
+core = F > 0.0022
+out = np.zeros(F.shape, bool)
 out[0, :, :] = out[-1, :, :] = out[:, 0, :] = out[:, -1, :] = out[:, :, 0] = out[:, :, -1] = True
-out &= free
-for _ in range(400):
+out &= core
+for _ in range(600):
     n = out.copy()
     n[1:] |= out[:-1]; n[:-1] |= out[1:]; n[:, 1:] |= out[:, :-1]; n[:, :-1] |= out[:, 1:]
     n[:, :, 1:] |= out[:, :, :-1]; n[:, :, :-1] |= out[:, :, 1:]
-    n &= free
+    n &= core
     if n.sum() == out.sum(): break
     out = n
+for _ in range(int(np.ceil(0.0022 / VOX)) + 1):
+    n = out.copy()
+    n[1:] |= out[:-1]; n[:-1] |= out[1:]; n[:, 1:] |= out[:, :-1]; n[:, :-1] |= out[:, 1:]
+    n[:, :, 1:] |= out[:, :, :-1]; n[:, :, :-1] |= out[:, :, 1:]
+    out = n & free
 F[(~out) & free] = -VOX   # sealed pockets become solid
 
 g = openvdb.FloatGrid(background=float(16 * VOX)); g.transform = xform
@@ -123,7 +177,7 @@ def mod(o, kind, **kw):
     for k, v in kw.items(): setattr(m, k, v)
     bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=m.name)
 mod(sk, 'SMOOTH', iterations=10, factor=0.5)
-mod(sk, 'DECIMATE', ratio=min(1.0, 15000 / max(1, len(sk.data.polygons))))
+mod(sk, 'DECIMATE', ratio=min(1.0, 22000 / max(1, len(sk.data.polygons))))
 smooth(sk); sk.data.name = 'Skin'
 sk.data.materials.append(mat('Skin', (0.78, 0.58, 0.50, 0.35), 0.35, alpha=0.35))
 print('skin verts', len(sk.data.vertices), 'faces', len(sk.data.polygons), tuple(round(x, 3) for x in sk.dimensions))

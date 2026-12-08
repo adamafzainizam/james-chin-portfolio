@@ -1,6 +1,9 @@
 exec(open(__import__('os').path.expanduser('~/Documents/james-chin-portfolio/tools/blender/common.py')).read())
 import math
 O=bpy.data.objects
+# re-runnable: drop keys from an earlier pass first
+for n in ('Mandible','Teeth_Lower','Skin'):
+    if O[n].data.shape_keys: O[n].shape_key_clear()
 # bake transforms so local == world
 bpy.ops.object.select_all(action='DESELECT')
 for n in ('Skull','Mandible','Skin','Teeth_Upper','Teeth_Lower'):
@@ -14,12 +17,14 @@ def ss(a,b,x):
     t=max(0.0,min(1.0,(x-a)/(b-a))); return t*t*(3-2*t)
 
 def chin_region(co): return co.y<-0.045 and co.z<-0.066 and abs(co.x)<0.046
-def local_subdiv(obj,cuts=2):
+def cleft_region(co): return co.y<-0.098 and -0.112<co.z<-0.074 and abs(co.x)<0.016
+def local_subdiv(obj,cuts=2,region=chin_region):
     bm=bmesh.new(); bm.from_mesh(obj.data)
-    ed=[e for e in bm.edges if all(chin_region(v.co) for v in e.verts)]
+    ed=[e for e in bm.edges if all(region(v.co) for v in e.verts)]
     bmesh.ops.subdivide_edges(bm,edges=ed,cuts=cuts,use_grid_fill=True)
     bm.to_mesh(obj.data); bm.free(); obj.data.update()
-# the scan meshes are dense enough at the chin; no local subdivision needed (local_subdiv kept for reference)
+# the bone scan is dense enough at the chin; the skin is not (1.8 mm voxels, then decimated), so it gets
+# one local subdivision there, or the chin cleft would be one or two vertices wide
 
 def bone_w(co):    # genioplasty segment: front-lower chin block
     return ss(-0.068,-0.080,co.z)*ss(-0.030,-0.062,co.y)*(1-ss(0.020,0.036,abs(co.x)))
@@ -40,9 +45,14 @@ def add_keys(obj, wfun, follow, cleft_depth, cleft_sx):
     key('Retract', lambda c: Vector((0,+0.006*follow*wfun(c), 0.0)))
     key('Cleft',   lambda c: Vector((0,+cleft_depth*cleft_w(c,cleft_sx),0)))
     key('JawWidth',lambda c: Vector((math.copysign(0.007*gonion_w(c),c.x),0,0)))
-add_keys(O['Mandible'],bone_w,1.0,0.0022,0.0030)
-add_keys(O['Skin'],skin_w,0.85,0.0046,0.0040)
-for n in ('Mandible','Skin'):
+local_subdiv(O['Skin'],1,cleft_region)
+add_keys(O['Mandible'],bone_w,1.0,0.0024,0.0036)
+# the lower teeth get the mandible's keys with the same weights, so they stay seated under every morph
+# (Advance and Retract leave them alone, JawWidth carries them with the body of the mandible)
+add_keys(O['Teeth_Lower'],bone_w,1.0,0.0024,0.0036)
+# chin cleft on the skin: deeper and a little narrower than before so it reads through the shell
+add_keys(O['Skin'],skin_w,0.85,0.0055,0.0048)
+for n in ('Mandible','Teeth_Lower','Skin'):
     print(n,[k.name for k in O[n].data.shape_keys.key_blocks])
 # pogonion (bone front-most chin point) for the hero
 mv=min((v for v in O['Mandible'].data.vertices if abs(v.co.x)<0.004 and v.co.z<-0.075),key=lambda v:v.co.y)

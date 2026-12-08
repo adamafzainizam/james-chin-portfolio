@@ -1,7 +1,7 @@
 // The studio: scene, render-on-demand loop, plan state with springs, and the
 // direct-manipulation handles. index.ts wraps it in the public Hero contract.
 
-import { BackSide, FrontSide, Group, Mesh, PerspectiveCamera, Scene, Vector2, Vector3, type WebGLRenderer } from 'three';
+import { Group, Mesh, PerspectiveCamera, Scene, Vector2, Vector3, type WebGLRenderer } from 'three';
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   ADVANCE_MM, JAW_MM, LABIOMENTAL_BASE_DEG, POGONION_BASE_MM, RETRACT_MM, labiomentalRaw, readAnatomy, type Anatomy,
@@ -42,8 +42,9 @@ export class Studio {
   private anatomy: Anatomy | null = null;
   private overlay: Overlay | null = null;
   private face: FaceLayer | null = null;
-  private skinMat = shellMaterial({ side: FrontSide });
-  private skinBackMat = shellMaterial({ side: BackSide, uniforms: this.skinMat.userData.uniforms });
+  private skinMat = shellMaterial({ layer: 'near' });
+  private skinBackMat = shellMaterial({ layer: 'far', uniforms: this.skinMat.userData.uniforms });
+  private headCentre = new Vector3(0, 0, 0.01);
   private depthMat = depthOnlyMaterial();
   private mats = [boneMaterial(), enamelMaterial()];
   private boneMorph: number[] = [];
@@ -133,15 +134,15 @@ export class Studio {
     if (lower.morphTargetInfluences?.length === this.boneMorph.length) lower.morphTargetInfluences = this.boneMorph;
 
     // Explicit draw order, so each slider only ever changes its own layer:
-    //   1 skin back faces (the far inside of the shell), behind everything
+    //   1 skin far layer: back faces and front faces beyond the head centre (far ear, far cheek)
     //   2 bone depth only, at every Bone value (no inner walls when faded; skin and overlay always test the same depth)
     //   3 bone and teeth colour, faded by opacity alone
-    //   10 skin front faces, over the bone
+    //   10 skin near layer: the front faces on the camera's side, over the bone
     //   20+ overlay
     parts.skin.material = this.skinMat;
     parts.skin.renderOrder = 10;
     const back = new Mesh(parts.skin.geometry, this.skinBackMat);
-    back.name = 'SkinBack';
+    back.name = 'SkinFar';
     back.renderOrder = 1;
     back.morphTargetInfluences = this.skinMorph;
     back.morphTargetDictionary = parts.skin.morphTargetDictionary;
@@ -276,8 +277,9 @@ export class Studio {
     const p = this.palette;
     this.overlay?.setPalette(p);
     const u = this.skinMat.userData.uniforms;
-    u.uRim.value.set(p.light ? '#3F7F6C' : '#7FB8A4');
-    u.uLine.value.set(p.light ? '#2B4A40' : '#C9DDD5');
+    // Warm skin tones for the edge and the slices; a cold green rim read as glass.
+    u.uRim.value.set(p.light ? '#A86F57' : '#E9C2AC');
+    u.uLine.value.set(p.light ? '#6B4A3C' : '#F2DCCF');
     this.face?.setRim(u.uRim.value, u.uLine.value);
   }
 
@@ -639,7 +641,10 @@ export class Studio {
     this.face?.apply(this.boneMorph);
 
     const skinOpacity = this.skin.value;
-    this.skinMat.userData.uniforms.uOpacity.value = skinOpacity;
+    const su = this.skinMat.userData.uniforms;
+    su.uOpacity.value = skinOpacity;
+    this.camera.updateMatrixWorld();
+    su.uCenterDepth.value = -this.headCentre.clone().applyMatrix4(this.camera.matrixWorldInverse).z;
     // Material visibility, not mesh visibility: the bone's depth children must keep drawing.
     const showSkin = !this.face && skinOpacity > 0.004;
     this.skinMat.visible = showSkin;
