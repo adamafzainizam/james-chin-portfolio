@@ -62,10 +62,9 @@
 .scan-guide {
   position: absolute;
   left: 50%; top: 50%;
-  width: min(46%, 62% * 0.75);
-  aspect-ratio: 3 / 4;
-  height: auto;
-  max-height: 80%;
+  /* sized to the landmark mesh (brow to chin) at the "ready" distance */
+  height: 62%;
+  aspect-ratio: 0.78;
   translate: -50% -50%;
   border: 1.5px dashed var(--scan-marker);
   border-radius: 50%;
@@ -75,6 +74,7 @@
 }
 .scan-stage[data-state='live'] .scan-guide,
 .scan-stage[data-state='counting'] .scan-guide { opacity: 0.9; }
+.scan-stage:is([data-state='review'], [data-state='error'], [data-state='loading']) .scan-guide { visibility: hidden; transition: none; }
 .scan-guide[data-ok='true'] { border-style: solid; border-color: var(--scan-drape); }
 
 .scan-count {
@@ -100,11 +100,11 @@
   font-family: var(--scan-mono); font-size: 0.8125rem; color: var(--scan-muted);
 }
 .scan-stage-msg:empty { display: none; }
-.scan-stage[data-state='loading']::before {
+.scan-stage:is([data-state='loading'], [data-state='error'])::before {
   /* skeleton of the face outline while the model loads */
   content: '';
   position: absolute; left: 50%; top: 50%;
-  width: min(46%, 62% * 0.75); aspect-ratio: 3 / 4; max-height: 80%;
+  height: 62%; aspect-ratio: 0.78;
   translate: -50% -50%;
   border: 1.5px dashed var(--scan-line);
   border-radius: 50%;
@@ -163,6 +163,7 @@
   .scan-root { place-items: start center; }
   .scan-panel { grid-template-columns: 1fr; }
   .scan-stage { border-right: 0; border-bottom: 1px solid var(--scan-line); max-height: 58dvh; }
+  .scan-stage[data-state='error'] { max-height: 30dvh; }
   .scan-side { padding: 1.25rem; }
 }
 @media (prefers-reduced-motion: reduce) {

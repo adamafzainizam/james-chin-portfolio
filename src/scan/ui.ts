@@ -11,7 +11,7 @@ import retryIcon from '@phosphor-icons/core/regular/arrow-counter-clockwise.svg?
 import checkIcon from '@phosphor-icons/core/regular/check.svg?raw';
 import sampleUrl from './assets/sample-face.jpg?url';
 import { CANONICAL_TRIS } from './canonical';
-import { analyseImage, lightingOf, meshFromFrame, type Lighting } from './engine';
+import { analyseImage, distinctFaces, lightingOf, meshFromFrame, type Lighting } from './engine';
 import { CHIN_IDX, JAW_IDX, LM } from './indices';
 import { acquire, detectVideo, release } from './landmarker';
 
@@ -33,6 +33,9 @@ const COPY = {
   close: 'Close',
   counting: 'Capturing in 3 seconds. Hold still.',
   note: 'Face-mapped from one camera frame. An estimate, not a medical scan.',
+  noteSample: 'Face-mapped from one photograph of a sculpture. An estimate, not a medical scan.',
+  mapped: 'Face mapped. Use it to explore projection on your own profile.',
+  mappedSample: 'Sample face mapped. Use it to explore projection.',
   sampleCredit: 'Sample: marble portrait head of a woman, Roman, early 3rd century CE. The Metropolitan Museum of Art, public domain.',
   hints: {
     searching: 'Looking for a face. Centre yours in the outline.',
@@ -52,7 +55,7 @@ const COPY = {
     busy: 'The camera is in use by another app. Close it, then try again.',
     insecure: 'The camera needs a secure (https) connection.',
     model: 'The face model did not load. Check your connection, then try again.',
-    'no-face': 'No face found in that frame. Face the camera in even light, then retry.',
+    'no-face': 'No face found in that frame. Face the camera in even light, then try again.',
     'multiple-faces': 'More than one face in that frame. This works one face at a time.',
   } satisfies Record<ErrorKind, string>,
   lightingAfter: {
@@ -136,8 +139,8 @@ function hintFor(lm: NormalizedLandmark[], W: number, H: number): Hint {
   }
   const faceH = (y1 - y0) * H, frameMin = Math.min(W, H);
   const rel = faceH / frameMin;
-  if (rel < 0.38) return 'far';
-  if (rel > 0.92) return 'near';
+  if (rel < 0.42) return 'far';
+  if (rel > 0.8) return 'near';
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   if (Math.abs(cx - 0.5) > 0.12 || Math.abs(cy - 0.5) > 0.14) return 'centre';
   // yaw: nose tip against the midpoint of the face sides, as a share of face width
@@ -319,7 +322,8 @@ export function runScanPanel(host: HTMLElement, opts: ScanOptions = {}): Promise
       still.hidden = true;
       setStatus(COPY.errors[kind]);
       const canRetry = kind !== 'insecure' && kind !== 'no-camera';
-      setActions(...(canRetry ? [tryAgainBtn] : []), sampleBtn);
+      // the sample needs the same model, so it is no way out of a model failure
+      setActions(...(canRetry ? [tryAgainBtn] : []), ...(kind === 'model' ? [] : [sampleBtn]));
       moveFocusInto(canRetry ? tryAgainBtn : sampleBtn);
     }
 
@@ -389,7 +393,7 @@ export function runScanPanel(host: HTMLElement, opts: ScanOptions = {}): Promise
         const W = video.videoWidth, H = video.videoHeight;
         const g = overlay.getContext('2d')!;
         g.clearRect(0, 0, W, H);
-        const faces = res.faceLandmarks;
+        const faces = distinctFaces(res.faceLandmarks);
         frameNo++;
         if (faces.length === 0) { liveHint = 'searching'; zEma = null; }
         else if (faces.length > 1) { liveHint = 'multiple'; zEma = null; }
@@ -453,9 +457,10 @@ export function runScanPanel(host: HTMLElement, opts: ScanOptions = {}): Promise
       try { res = await detectVideo(landmarker, frame, ts); }
       catch { return showError('model'); }
       if (closed) return;
-      if (res.faceLandmarks.length === 0) return showError('no-face');
-      if (res.faceLandmarks.length > 1) return showError('multiple-faces');
-      const lm = res.faceLandmarks[0];
+      const faces = distinctFaces(res.faceLandmarks);
+      if (faces.length === 0) return showError('no-face');
+      if (faces.length > 1) return showError('multiple-faces');
+      const lm = faces[0];
       const built = await meshFromFrame(frame, W, H, lm, depth);
       stopCamera();
       if (closed) { built.mesh.texture.close(); return; }
@@ -511,10 +516,10 @@ export function runScanPanel(host: HTMLElement, opts: ScanOptions = {}): Promise
         el('dt', '', 'Lower lip to chin'), el('dd', '', mm(mesh.chinHeightM)),
       );
       readout.hidden = false;
-      note.textContent = [COPY.note, COPY.lightingAfter[lighting]].filter(Boolean).join(' ');
+      note.textContent = [fromSample ? COPY.noteSample : COPY.note, COPY.lightingAfter[lighting]].filter(Boolean).join(' ');
       note.hidden = false;
       credit.hidden = !fromSample;
-      setStatus(fromSample ? 'Sample face mapped.' : 'Face mapped.');
+      setStatus(fromSample ? COPY.mappedSample : COPY.mapped);
       setActions(useBtn, retryBtn);
       useBtn.focus({ preventScroll: true });
     }

@@ -12,6 +12,32 @@ export type Analysis =
   | { ok: true; mesh: FaceMesh; geometry: MeshGeometry; landmarks: Landmark[]; lighting: Lighting }
   | { ok: false; reason: Failure; faces: number };
 
+/**
+ * MediaPipe can report the same face twice when numFaces > 1 (seen on the
+ * sample: two near-identical meshes). Keep only faces whose boxes do not
+ * overlap an earlier one by more than 30 % IoU.
+ */
+export function distinctFaces<T extends Landmark[]>(faces: T[]): T[] {
+  const box = (f: Landmark[]) => {
+    let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+    for (let i = 0; i < 468; i++) { const p = f[i]; x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+    return [x0, y0, x1, y1];
+  };
+  const kept: { f: T; b: number[] }[] = [];
+  for (const f of faces) {
+    const b = box(f);
+    const dup = kept.some(({ b: k }) => {
+      const iw = Math.max(0, Math.min(b[2], k[2]) - Math.max(b[0], k[0]));
+      const ih = Math.max(0, Math.min(b[3], k[3]) - Math.max(b[1], k[1]));
+      const inter = iw * ih;
+      const uni = (b[2] - b[0]) * (b[3] - b[1]) + (k[2] - k[0]) * (k[3] - k[1]) - inter;
+      return uni > 0 && inter / uni > 0.3;
+    });
+    if (!dup) kept.push({ f, b });
+  }
+  return kept.map((k) => k.f);
+}
+
 /** Longest side of the returned texture. 1024 keeps detail and stays light on mobile GPUs. */
 const TEXTURE_MAX = 1024;
 
@@ -63,10 +89,11 @@ export async function analyseImage(img: ImageBitmap, l?: FaceLandmarker): Promis
   }
   try {
     const res = await detectImage(l, img);
-    const faces = res.faceLandmarks.length;
+    const found = distinctFaces(res.faceLandmarks);
+    const faces = found.length;
     if (faces === 0) return { ok: false, reason: 'no-face', faces };
     if (faces > 1) return { ok: false, reason: 'multiple-faces', faces };
-    const landmarks = res.faceLandmarks[0];
+    const landmarks = found[0];
     const { mesh, geometry, lighting } = await meshFromFrame(img, img.width, img.height, landmarks);
     return { ok: true, mesh, geometry, landmarks, lighting };
   } finally {
