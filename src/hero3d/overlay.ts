@@ -5,7 +5,8 @@
 // - a millimetre ruler on the facial axis below the chin;
 // - the midsagittal line on the skin;
 // - handle rings on the pogonion, both gonial angles, and a callout for the
-//   chin cleft.
+//   chin cleft;
+// - the bigonial width between the two jaw angles while either is in hand or moved.
 // Lines are Line2/LineMaterial, so widths are in CSS pixels at any DPR.
 
 import {
@@ -25,8 +26,9 @@ export const HANDLE_IDS: HandleId[] = ['pogonion', 'gonionR', 'gonionL', 'cleft'
 
 export type Palette = { coral: string; ink: string; muted: string; green: string; text: string; light: boolean };
 
-const RULER_MIN = -10, RULER_MAX = 15;
+const RULER_MIN = -12, RULER_MAX = 16;
 const LIFT = 0.0006; // lines sit 0.6 mm off the surface they are drawn on
+const CHIN_KEYS = ['Advance', 'Retract', 'ChinHeight', 'ChinShift'];
 
 type LineKind = Line2 | LineSegments2;
 
@@ -118,6 +120,8 @@ export interface OverlayFrame {
   skin: ArrayLike<number>;
   /** current projection in mm (spring value) */
   projection: number;
+  /** current chin block displacement (world, metres) */
+  block: Vector3;
   /** 0..1 overall overlay visibility */
   reveal: number;
   handlesVisible: boolean;
@@ -139,6 +143,9 @@ export class Overlay {
   private zeroRef: Line2;
   private caliper: LineSegments2;
   private leader: Line2;
+  private bigonial: LineSegments2;
+  private bigonialLabel: Label;
+  private bigonial0 = 0;
   private rulerLabels: Label[] = [];
   private readout: Label;
   private buf: Float32Array;
@@ -191,6 +198,9 @@ export class Overlay {
     this.readout = new Label(11, P.coral, new Vector2(0, -0.25), 500);
 
     this.leader = makeStrip(2, coral(1, { opacity: 0.9 }));
+    this.bigonial = makeSegments(3, coral(1, { opacity: 0, depthTest: false, depthWrite: false }));
+    this.bigonialLabel = new Label(11, P.coral, new Vector2(0.5, -0.4), 500);
+    this.bigonial0 = a.bigonialMm;
     this.handles = {
       pogonion: new HandleRing('pogonion', 11, P, 'POGONION'),
       gonionR: new HandleRing('gonionR', 9, P, 'GONION'),
@@ -199,10 +209,10 @@ export class Overlay {
     };
     for (const h of Object.values(this.handles)) this.mats.push(h.ring.material);
 
-    this.group.add(this.cut, this.block, this.steps, this.midline, this.ticks, this.zeroRef, this.caliper, this.leader, this.readout.sprite);
+    this.group.add(this.cut, this.block, this.steps, this.midline, this.ticks, this.zeroRef, this.caliper, this.leader, this.bigonial, this.readout.sprite, this.bigonialLabel.sprite);
     for (const l of this.rulerLabels) this.group.add(l.sprite);
     for (const h of Object.values(this.handles)) this.group.add(h.group, h.label.sprite);
-    for (const o of [this.cut, this.block, this.steps, this.midline, this.ticks, this.zeroRef, this.caliper, this.leader]) o.renderOrder = 20;
+    for (const o of [this.cut, this.block, this.steps, this.midline, this.ticks, this.zeroRef, this.caliper, this.leader, this.bigonial]) o.renderOrder = 20;
   }
 
   private track(m: LineMaterial) {
@@ -216,7 +226,8 @@ export class Overlay {
   setPalette(p: Palette) {
     this.palette = p;
     const set = (m: LineMaterial | MeshBasicMaterial, c: string) => m.color.set(c);
-    for (const l of [this.cut, this.block, this.steps, this.caliper, this.leader]) set(l.material, p.coral);
+    for (const l of [this.cut, this.block, this.steps, this.caliper, this.leader, this.bigonial]) set(l.material, p.coral);
+    this.bigonialLabel.set(this.bigonialLabel.value, p.coral);
     set(this.midline.material, p.green);
     set(this.ticks.material, p.muted);
     set(this.zeroRef.material, p.muted);
@@ -232,7 +243,9 @@ export class Overlay {
   update(f: OverlayFrame) {
     const a = this.a;
     const camPos = f.camera.position;
-    const zeroChin = [0, 0, f.bone[2] ?? 0, f.bone[3] ?? 0]; // keep cleft and width, drop the chin move
+    // The cut is drawn where it lies before the chin block moves: keep every key but the block's own.
+    const zeroChin = Array.from(f.bone);
+    for (const k of CHIN_KEYS) { const i = a.bone.names[k]; if (i !== undefined) zeroChin[i] = 0; }
 
     // Curves only need recomputing when the morphs change.
     const key = `${Array.from(f.bone).map((v) => v.toFixed(5))}|${Array.from(f.skin).map((v) => v.toFixed(5))}`;
@@ -242,7 +255,7 @@ export class Overlay {
       writeLine(this.cut, this.buf, true);
       // The block edge is the cut moved by the chin block's full displacement.
       const moved = this.buf.slice();
-      const d = blockShift(a, f.projection);
+      const d = f.block;
       for (let i = 0; i < moved.length; i += 3) { moved[i] += d.x; moved[i + 1] += d.y; moved[i + 2] += d.z; }
       writeLine(this.block, moved, true);
       const st = new Float32Array(this.stepIdx.length * 6);
@@ -272,7 +285,7 @@ export class Overlay {
     this.readout.set(`${mm > 0.049 ? '+' : mm < -0.049 ? '−' : ''}${Math.abs(mm).toFixed(1)} mm`, this.palette.coral);
     this.readout.sprite.position.set(0, this.rulerY + 0.0046, z1);
 
-    const move = Math.min(1, Math.abs(f.projection) / 0.8);
+    const move = Math.min(1, (f.block.length() * 1000) / 0.8);
     this.block.material.opacity = 0.85 * move * f.reveal;
     this.steps.material.opacity = 0.7 * move * f.reveal;
 
@@ -306,6 +319,25 @@ export class Overlay {
       normalOf(a, vi, n);
       grow(this.handles[id], p.addScaledVector(n, 0.002), n.clone(), true);
     }
+    // Bigonial width: a thin span between the two jaw angles with end ticks, shown while either
+    // gonion is in hand or moved.
+    const gR = this.handles.gonionR.at, gL = this.handles.gonionL.at;
+    const width = (a.bone.vertex(a.gonion[1], f.bone, new Vector3()).x - a.bone.vertex(a.gonion[0], f.bone, new Vector3()).x) * 1000;
+    const show = Math.max(f.emphasis.gonionR, f.emphasis.gonionL, Math.min(1, Math.abs(width - this.bigonial0) / 0.5));
+    const tk = 0.003;
+    writeLine(this.bigonial, new Float32Array([
+      gR.x, gR.y, gR.z, gL.x, gL.y, gL.z,
+      gR.x, gR.y - tk, gR.z, gR.x, gR.y + tk, gR.z,
+      gL.x, gL.y - tk, gL.z, gL.x, gL.y + tk, gL.z,
+    ]), false);
+    this.bigonial.visible = f.handlesVisible && show > 0.01;
+    this.bigonial.material.opacity = 0.75 * show * f.reveal;
+    this.bigonialLabel.set(`${width.toFixed(1)} mm`, this.palette.coral);
+    this.bigonialLabel.sprite.position.copy(gR).lerp(gL, 0.5);
+    this.bigonialLabel.sprite.visible = this.bigonial.visible;
+    this.bigonialLabel.sprite.material.opacity = show * f.reveal;
+    this.bigonialLabel.fit(f.camera.fov, f.viewportH);
+
     const groove = a.bone.vertex(a.cleftPoint, f.bone, new Vector3());
     const callout = groove.clone().add(new Vector3(0, -0.012, 0.016));
     grow(this.handles.cleft, callout, null, true);
@@ -331,13 +363,8 @@ export class Overlay {
     });
     for (const m of this.mats) m.dispose();
     for (const h of Object.values(this.handles)) { h.fill.material.dispose(); h.label.dispose(); }
-    for (const l of [...this.rulerLabels, this.readout]) l.dispose();
+    for (const l of [...this.rulerLabels, this.readout, this.bigonialLabel]) l.dispose();
   }
-}
-
-/** Chin-block displacement for a projection in mm (the Advance key also lifts 0.8 mm per 10 mm). */
-export function blockShift(a: Anatomy, mm: number) {
-  return mm >= 0 ? a.advanceDir.clone().multiplyScalar(mm) : new Vector3(0, 0, mm / 1000);
 }
 
 function normalOf(a: Anatomy, i: number, out: Vector3) {

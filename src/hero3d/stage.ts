@@ -84,7 +84,7 @@ export function frame(camera: PerspectiveCamera, w: number, h: number) {
   const wide = camera.aspect > 0.95;
   const fill = wide ? 0.9 : 0.8;
   const dist = radius / Math.sin(Math.min(vFov, hFov) / 2) / fill;
-  if (wide) camera.setViewOffset(w, h, w * 0.06, h * 0.07, w, h);
+  if (wide) camera.setViewOffset(w, h, w * 0.13, h * 0.1, w, h);
   else camera.setViewOffset(w, h, 0, h * 0.16, w, h);
   camera.updateProjectionMatrix();
   return dist;

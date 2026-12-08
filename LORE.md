@@ -30,7 +30,7 @@ Treatment language stays real: fixation, graft, advancement, symmetry restored t
 - Selected Work (four projects: two aesthetic, two reconstruction of absurd accidents): before/after pairs rendered in Blender from synthetic models, no real people. Each pair carries one deadpan consent line, e.g. "Patient consented. Patient is a skull." or "Consent obtained from the patient and the patient's mother." Pick one or two; do not repeat the same gag on every project.
 - One short testimonial about a chin (fictional, flagged fictional in footer).
 - Face-map scan CTA: "You may be a candidate. You may also simply be correct." Scan flow language: "compare to reference", "explore projection". Never "correct your flaw". Opt-out line: "Your chin is already within tolerance."
-- Footer: "Dr. Chin is fictional. His chin is not." / "The logo is not stylised. That is his chin."
+- Footer: "Dr. Chin is fictional. His chin is not." / "The logo is his chin. It also spells his initials."
 - 404: "No chin found." plus "This page has a gap in it. Dr. Chin can relate."
 
 ## Guardrails

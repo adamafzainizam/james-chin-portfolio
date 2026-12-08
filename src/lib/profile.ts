@@ -135,7 +135,15 @@ export function frontal(p: FrontalParams = {}) {
   return { jaw, lip, mouth, cleft: `M${120 + sh} 251 C${119.2 + sh} 236 ${119.2 + sh * 0.6} 222 ${120 + sh * 0.4} 209`, chin: { x: 120 + sh, y: 252 } };
 }
 
-/** Same formula the hero stub uses, so the readout agrees before the 3D loads. */
+/**
+ * Labiomental angle as the 3D studio measures it on the model's soft tissue, every 2 mm from -12
+ * to +16, so the planning drawing reads the same before the 3D loads or without it.
+ */
+const LABIOMENTAL = [156.9, 153.2, 148.8, 145.2, 141, 136.3, 132, 131.8, 130.4, 128, 123.5, 121.7, 120.1, 118.6, 117.3];
+
 export function measureFromProjection(mm: number) {
-  return { pogonionMm: 38 + mm, labiomentalDeg: 132 - mm * 1.4 };
+  const t = Math.min(LABIOMENTAL.length - 1, Math.max(0, (mm + 12) / 2));
+  const i = Math.min(LABIOMENTAL.length - 2, Math.floor(t));
+  const deg = LABIOMENTAL[i] + (LABIOMENTAL[i + 1] - LABIOMENTAL[i]) * (t - i);
+  return { pogonionMm: 38 + mm, labiomentalDeg: Math.round(deg * 10) / 10 };
 }

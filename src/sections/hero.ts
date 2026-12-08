@@ -30,6 +30,9 @@ export function initHero() {
   const cleft = $<HTMLButtonElement>('#cleft');
   const roPog = $('#ro-pog');
   const roLab = $('#ro-lab');
+  const roHeight = $('#ro-height');
+  const roShift = $('#ro-shift');
+  const roBig = $('#ro-big');
   const btnHandles = $<HTMLButtonElement>('#tool-handles');
   const btnUndo = $<HTMLButtonElement>('#tool-undo');
   const btnRedo = $<HTMLButtonElement>('#tool-redo');
@@ -115,9 +118,18 @@ export function initHero() {
     input.style.setProperty('--fill-to', `${b}%`);
   }
 
+  const bigonial0 = parseFloat(roBig.textContent ?? '');
   function showMeasure(m: Measure) {
     roPog.textContent = m.pogonionMm.toFixed(1);
     roLab.textContent = m.labiomentalDeg.toFixed(1);
+    const h = m.heightMm ?? 0, s = m.shiftMm ?? 0, b = m.bigonialMm ?? bigonial0;
+    roHeight.textContent = `${h > 0 ? '+' : h < 0 ? '−' : ''}${Math.abs(h).toFixed(1)} mm`;
+    // Shift is read on the patient: L is his left.
+    roShift.textContent = `${Math.abs(s).toFixed(1)} mm${s > 0 ? ' L' : s < 0 ? ' R' : ''}`;
+    roBig.textContent = `${b.toFixed(1)} mm`;
+    roHeight.classList.toggle('is-moved', h !== 0);
+    roShift.classList.toggle('is-moved', s !== 0);
+    roBig.classList.toggle('is-moved', Math.abs(b - bigonial0) > 0.05);
   }
 
   function render() {
@@ -251,7 +263,7 @@ export function initHero() {
   pogHit.addEventListener('pointermove', (e) => {
     if (!pogDrag) return;
     const mm = pogDrag.startMm - (e.clientX - pogDrag.startX) * pogDrag.k; // mirrored: left is forward
-    const snapped = clamp(Math.round(mm * 2) / 2, -6, 10);
+    const snapped = clamp(Math.round(mm * 2) / 2, -12, 16);
     if (snapped !== state.projection) set({ projection: snapped }, false);
   });
   const endPog = () => {
@@ -354,7 +366,7 @@ export function initHero() {
           // Mirror handle drags back into the slider. Assumes the model's
           // neutral pogonion is 38 mm, as in the hero3d contract stub.
           if (draggingSlider) return;
-          const mm = clamp(Math.round((m.pogonionMm - 38) * 2) / 2, -6, 10);
+          const mm = clamp(Math.round((m.pogonionMm - 38) * 2) / 2, -12, 16);
           if (mm !== state.projection) { state = { ...state, projection: mm }; committed = state; render(); }
         });
         if (canvasHost.dataset.stub === 'true') {

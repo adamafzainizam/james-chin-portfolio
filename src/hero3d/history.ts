@@ -1,15 +1,29 @@
 // The editable plan and its undo history. Only committed edits are recorded
 // (pointer release, a key press, a toggle), never the frames in between.
 
-export type Plan = { projection: number; cleft: boolean; jaw: number };
-export const NEUTRAL: Plan = { projection: 0, cleft: false, jaw: 0 };
+/** Every continuous axis of the plan, in millimetres. */
+export const AXES = ['projection', 'height', 'shift', 'gLx', 'gLy', 'gLz', 'gRx', 'gRy', 'gRz'] as const;
+export type Axis = (typeof AXES)[number];
 
-export const PROJECTION_MIN = -6, PROJECTION_MAX = 10;
-/** Gonial width change per side, mm. Negative narrows. */
-export const JAW_MIN = -3.5, JAW_MAX = 7;
+/**
+ * projection: chin forward (+) or back; height: lower face longer (+, the chin moves down) or
+ * shorter; shift: chin towards the subject's left (+) or right; g{L,R}{x,y,z}: that jaw angle
+ * outward (+x), up (+y), forward (+z).
+ */
+export type Plan = Record<Axis, number> & { cleft: boolean };
+export const NEUTRAL: Plan = { projection: 0, height: 0, shift: 0, gLx: 0, gLy: 0, gLz: 0, gRx: 0, gRy: 0, gRz: 0, cleft: false };
 
-const same = (a: Plan, b: Plan) =>
-  Math.abs(a.projection - b.projection) < 1e-6 && a.cleft === b.cleft && Math.abs(a.jaw - b.jaw) < 1e-6;
+/** Ranges in mm. Drags past an end meet a soft resistance and settle back on release. */
+export const RANGE: Record<Axis, [number, number]> = {
+  projection: [-12, 16],
+  height: [-8, 8],
+  shift: [-6, 6],
+  gLx: [-12, 12], gLy: [-8, 8], gLz: [-8, 8],
+  gRx: [-12, 12], gRy: [-8, 8], gRz: [-8, 8],
+};
+export const PROJECTION_MIN = RANGE.projection[0], PROJECTION_MAX = RANGE.projection[1];
+
+export const same = (a: Plan, b: Plan) => a.cleft === b.cleft && AXES.every((k) => Math.abs(a[k] - b[k]) < 1e-6);
 
 export class History {
   private past: Plan[] = [];

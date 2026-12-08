@@ -9,7 +9,8 @@ import { MorphedMesh, evalCurve, isoContour, type EdgePoint } from './surface';
 /** Chin-block travel at influence 1, from the Blender keys (tools/blender/keys.py). */
 export const ADVANCE_MM = 10;
 export const RETRACT_MM = 6;
-export const JAW_MM = 7;
+/** Travel of every other key (chin height and shift, the three gonion axes) at influence 1. */
+export const KEY_MM = 10;
 /** Persona baseline: the pogonion sits 38 mm below the lower lip. Copy elsewhere depends on it. */
 export const POGONION_BASE_MM = 38;
 /** Labiomental angle shown at neutral; the change is measured on the morphed skin. */
@@ -20,6 +21,7 @@ export interface Anatomy {
   skin: MorphedMesh;
   pogonion: number;            // mandible vertex
   gonion: [number, number];    // mandible vertices, right (-X) then left (+X)
+  bigonialMm: number;          // width between them at neutral
   cleftPoint: number;          // mandible vertex at the bottom of the midline groove
   osteotomy: EdgePoint[];      // on the mandible
   midline: EdgePoint[];        // on the skin, x = 0, face side only
@@ -34,9 +36,10 @@ export function readAnatomy(parts: HeadParts): Anatomy {
 
   const pogonion = bone.nearest(new Vector3(0, -0.0899, 0.102), (i) => Math.abs(bx(i)) < 0.004);
   const gonion: [number, number] = [
-    bone.nearest(new Vector3(-0.0465, -0.0705, 0.034)),
-    bone.nearest(new Vector3(0.0465, -0.0705, 0.034)),
+    bone.nearest(new Vector3(-0.0465, -0.0735, 0.031)),
+    bone.nearest(new Vector3(0.0465, -0.0735, 0.031)),
   ];
+  const bigonialMm = (bone.base[gonion[1] * 3] - bone.base[gonion[0] * 3]) * 1000;
   const cleftPoint = bone.nearest(new Vector3(0, -0.097, 0.104), (i) => Math.abs(bx(i)) < 0.003);
 
   // The chin block's weight per vertex is its Advance travel over 10 mm. The
@@ -65,7 +68,7 @@ export function readAnatomy(parts: HeadParts): Anatomy {
   const advanceDir = new Vector3(adv[pogonion * 3], adv[pogonion * 3 + 1], adv[pogonion * 3 + 2]);
   advanceDir.divideScalar(Math.max(1e-6, weight[pogonion] * ADVANCE_MM));
 
-  return { bone, skin, pogonion, gonion, cleftPoint, osteotomy, midline, profile, advanceDir };
+  return { bone, skin, pogonion, gonion, bigonialMm, cleftPoint, osteotomy, midline, profile, advanceDir };
 }
 
 /** Longest kept run over all chains: the nose or lips can split an iso-line into pieces. */
@@ -92,6 +95,7 @@ function trimTo(m: MorphedMesh, chain: EdgePoint[], keep: (p: Vector3) => boolea
 }
 
 const scratch = new Float32Array(3 * 2048);
+const landmarks = new WeakMap<Anatomy, [number, number]>();
 
 /**
  * Labiomental angle on the morphed soft-tissue profile: the angle at the
@@ -102,20 +106,34 @@ const scratch = new Float32Array(3 * 2048);
 export function labiomentalRaw(a: Anatomy, skinInfl: ArrayLike<number>): number {
   const n = Math.min(a.profile.length, 2048);
   const xyz = evalCurve(a.skin, a.profile.slice(0, n), skinInfl, 0, scratch);
-  let li = -1, pog = -1;
-  for (let i = 0; i < n; i++) {
-    const y = xyz[i * 3 + 1], z = xyz[i * 3 + 2];
-    if (y > -0.074 && (li < 0 || z > xyz[li * 3 + 2])) li = i;
-    if (y < -0.084 && (pog < 0 || z > xyz[pog * 3 + 2])) pog = i;
+  // Lip and chin points are found once on the neutral profile and then followed, as points on the
+  // skin, through every morph: a retracted chin has no forward-most point of its own to find.
+  let ends = landmarks.get(a);
+  if (!ends) {
+    const base = evalCurve(a.skin, a.profile.slice(0, n), [], 0, new Float32Array(n * 3));
+    let li0 = -1, pog0 = -1;
+    for (let i = 0; i < n; i++) {
+      const y = base[i * 3 + 1], z = base[i * 3 + 2];
+      if (y > -0.074 && (li0 < 0 || z > base[li0 * 3 + 2])) li0 = i;
+      if (y < -0.084 && (pog0 < 0 || z > base[pog0 * 3 + 2])) pog0 = i;
+    }
+    ends = [li0, pog0];
+    landmarks.set(a, ends);
   }
+  const [li, pog] = ends;
   if (li < 0 || pog < 0) return 0;
-  const yLi = xyz[li * 3 + 1], yPog = xyz[pog * 3 + 1];
-  let b = -1;
-  for (let i = 0; i < n; i++) {
+  const yLi = xyz[li * 3 + 1], zLi = xyz[li * 3 + 2], yPog = xyz[pog * 3 + 1], zPog = xyz[pog * 3 + 2];
+  // The fold's deepest point is measured from the chord between lip and chin, not as the backmost
+  // point: once the chin sits far back there is no backmost point between them, but the angle
+  // simply opens towards 180 degrees.
+  let b = -1, depth = -Infinity;
+  for (let i = Math.min(li, pog) + 1; i < Math.max(li, pog); i++) {
     const y = xyz[i * 3 + 1];
-    if (y < yLi && y > yPog && (b < 0 || xyz[i * 3 + 2] < xyz[b * 3 + 2])) b = i;
+    const zChord = zLi + ((y - yLi) / (yPog - yLi)) * (zPog - zLi);
+    const d = zChord - xyz[i * 3 + 2];
+    if (d > depth) { depth = d; b = i; }
   }
-  if (b < 0) return 0;
+  if (b < 0) return 180;
   const by = xyz[b * 3 + 1], bz = xyz[b * 3 + 2];
   const ang = Math.atan2(yLi - by, xyz[li * 3 + 2] - bz) - Math.atan2(yPog - by, xyz[pog * 3 + 2] - bz);
   return (ang * 180) / Math.PI;

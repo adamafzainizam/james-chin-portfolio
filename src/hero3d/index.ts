@@ -17,12 +17,20 @@ export type Measure = {
   /** Extensions, optional so older consumers still type-check. */
   projectionMm?: number;
   cleft?: boolean;
-  /** Gonial width change per side, mm. */
-  jawWidthMm?: number;
+  /** Lower face height change, mm: positive lengthens (the chin moves down). */
+  heightMm?: number;
+  /** Lateral chin shift, mm: positive towards the subject's left. */
+  shiftMm?: number;
+  /** Width between the two gonions on the bone, mm. */
+  bigonialMm?: number;
 };
 
-/** The plan as edited in 3D. `jawWidth` is the gonial width change per side, in mm. */
-export type PlanState = { projectionMm: number; cleft: boolean; jawWidth: number };
+type GonionMove = { x: number; y: number; z: number };
+/** The plan as edited in 3D, in mm. Gonion axes: x outward, y up, z forward. */
+export type PlanState = {
+  projectionMm: number; heightMm: number; shiftMm: number; cleft: boolean;
+  gonionL: GonionMove; gonionR: GonionMove;
+};
 
 export interface Hero {
   setHandlesVisible(on: boolean): void;

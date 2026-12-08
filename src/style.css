@@ -408,6 +408,17 @@ input[type='range']:focus-visible { outline-offset: 2px; }
 .readout div { display: grid; justify-items: end; }
 .readout dt { font-size: 0.6875rem; color: var(--muted); }
 .readout dd { font-family: var(--mono); font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The secondary measurements: one quiet line under the head. */
+.readout-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 0.9rem; margin-top: -0.3rem; font-size: 0.75rem; }
+.readout-line div { display: flex; align-items: baseline; gap: 0.4rem; }
+.readout-line dt { color: var(--muted); }
+.readout-line dd { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.readout-line dd.is-moved { color: var(--coral); }
+
+/* Focus targets the studio keeps over the gonion rings (the pointer passes through). */
+.handle-key { position: absolute; left: 0; top: 0; width: 44px; height: 44px; border-radius: 50%; pointer-events: none; }
+.handle-key:focus { outline: none; }
+.handle-key:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
 
 .field.range { display: grid; gap: 0.1rem; }
 .range-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.8125rem; }
@@ -423,8 +434,8 @@ input[type='range']:focus-visible { outline-offset: 2px; }
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-/* Zero sits 6/16 along the track, which runs from -6 to +10. */
-.range-scale .zero { position: absolute; left: 37.5%; transform: translateX(-50%); }
+/* Zero sits 12/28 along the track, which runs from -12 to +16. */
+.range-scale .zero { position: absolute; left: 42.857%; transform: translateX(-50%); }
 
 .panel-more { display: grid; gap: 0.8rem; }
 .range-stack { display: grid; gap: 0.8rem; }

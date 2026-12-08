@@ -6,7 +6,11 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 export const MODEL_URL = `${import.meta.env.BASE_URL}models/head.glb`;
-export const MORPHS = ['Advance', 'Retract', 'Cleft', 'JawWidth'] as const;
+/** Shape keys from tools/blender/keys.py, the same set on the mandible, the lower teeth and the skin. */
+export const MORPHS = [
+  'Advance', 'Retract', 'Cleft', 'ChinHeight', 'ChinShift',
+  'GonionL_X', 'GonionL_Y', 'GonionL_Z', 'GonionR_X', 'GonionR_Y', 'GonionR_Z',
+] as const;
 export type MorphName = (typeof MORPHS)[number];
 
 export interface HeadParts {
@@ -43,7 +47,7 @@ export async function loadHead(url = MODEL_URL, signal?: AbortSignal): Promise<H
     skin: get('Skin'),
     teeth: [get('Teeth_Upper'), get('Teeth_Lower')],
   };
-  for (const m of [parts.mandible, parts.skin]) {
+  for (const m of [parts.mandible, parts.skin, parts.teeth[1]]) {
     for (const k of MORPHS) {
       if (m.morphTargetDictionary?.[k] === undefined) throw new ModelError(`${m.name} has no ${k} morph target`);
     }
