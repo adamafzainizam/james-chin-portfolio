@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hero 3D dev page</title>
+  <link rel="icon" href="data:," />
+  <style>
+    :root { --bg: #0E1412; --surface: #151D1A; --line: #26322D; --text: #E6EBE7; --muted: #8C9A93; --green: #3F8F78; --green-text: #5BAF95; --coral: #F0714F; color-scheme: dark; }
+    :root[data-theme='light'] { --bg: #EEF1EF; --surface: #F7F9F8; --line: #D3DBD7; --text: #101815; --muted: #55635D; --green: #2B6B59; --green-text: #2B6B59; --coral: #B5452A; color-scheme: light; }
+    html, body { margin: 0; height: 100%; background: var(--surface); color: var(--text); font: 13px/1.4 system-ui, sans-serif; }
+    #host { position: fixed; inset: 0; }
+    #host > canvas { display: block; width: 100%; height: 100%; }
+    #hud { position: fixed; left: 12px; top: 12px; font-family: ui-monospace, monospace; color: var(--muted); pointer-events: none; white-space: pre; }
+  </style>
+</head>
+<body>
+  <div id="host"></div>
+  <div id="hud"></div>
+  <script type="module" src="./dev.ts"></script>
+</body>
+</html>
