@@ -124,7 +124,8 @@
   padding-top: 0.75rem; border-top: 1px solid var(--scan-line);
   font-size: 0.875rem;
 }
-.scan-readout[hidden], .scan-note[hidden], .scan-credit[hidden] { display: none; }
+.scan-readout[hidden], .scan-note[hidden], .scan-credit[hidden], .scan-next[hidden] { display: none; }
+.scan-next { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--scan-text); }
 .scan-readout dt { color: var(--scan-muted); }
 .scan-readout dd { margin: 0; font-family: var(--scan-mono); font-variant-numeric: tabular-nums; text-align: right; }
 .scan-note { margin: 0; font-size: 0.8125rem; line-height: 1.5; color: var(--scan-muted); }

@@ -34,8 +34,9 @@ const COPY = {
   counting: 'Capturing in 3 seconds. Hold still.',
   note: 'Face-mapped from one camera frame. An estimate, not a medical scan.',
   noteSample: 'Face-mapped from one photograph of a sculpture. An estimate, not a medical scan.',
-  mapped: 'Face mapped. Use it to explore projection on your own profile.',
-  mappedSample: 'Sample face mapped. Use it to explore projection.',
+  mapped: 'Face mapped.',
+  mappedSample: 'Sample face mapped.',
+  nextStep: 'Next: explore projection on this face and compare to reference.',
   sampleCredit: 'Sample: marble portrait head of a woman, Roman, early 3rd century CE. The Metropolitan Museum of Art, public domain.',
   hints: {
     searching: 'Looking for a face. Centre yours in the outline.',
@@ -207,10 +208,12 @@ export function runScanPanel(host: HTMLElement, opts: ScanOptions = {}): Promise
     readout.hidden = true;
     const note = el('p', 'scan-note');
     note.hidden = true;
+    const nextStep = el('p', 'scan-next', COPY.nextStep);
+    nextStep.hidden = true;
     const actions = el('div', 'scan-actions');
     const credit = el('p', 'scan-credit', COPY.sampleCredit);
     credit.hidden = true;
-    side.append(head, privacy, status, readout, note, actions, credit);
+    side.append(head, privacy, status, readout, nextStep, note, actions, credit);
 
     panel.append(stage, side);
     root.append(panel);
@@ -318,7 +321,7 @@ export function runScanPanel(host: HTMLElement, opts: ScanOptions = {}): Promise
       setState('error');
       stage.dataset.error = kind;
       stageMsg.textContent = '';
-      readout.hidden = true; note.hidden = true; credit.hidden = true;
+      readout.hidden = true; nextStep.hidden = true; note.hidden = true; credit.hidden = true;
       still.hidden = true;
       setStatus(COPY.errors[kind]);
       const canRetry = kind !== 'insecure' && kind !== 'no-camera';
@@ -339,7 +342,7 @@ export function runScanPanel(host: HTMLElement, opts: ScanOptions = {}): Promise
       clearTimers();
       fromSample = false;
       delete stage.dataset.error;
-      still.hidden = true; readout.hidden = true; note.hidden = true; credit.hidden = true;
+      still.hidden = true; readout.hidden = true; nextStep.hidden = true; note.hidden = true; credit.hidden = true;
       setState('loading');
       setActions(sampleBtn);
       if (!window.isSecureContext) return showError('insecure');
@@ -477,7 +480,7 @@ export function runScanPanel(host: HTMLElement, opts: ScanOptions = {}): Promise
       fromSample = true;
       delete stage.dataset.error;
       setState('loading');
-      still.hidden = true; readout.hidden = true; note.hidden = true;
+      still.hidden = true; readout.hidden = true; nextStep.hidden = true; note.hidden = true;
       setStatus(COPY.loading);
       stageMsg.textContent = COPY.loading;
       setActions();
@@ -518,6 +521,7 @@ export function runScanPanel(host: HTMLElement, opts: ScanOptions = {}): Promise
       readout.hidden = false;
       note.textContent = [fromSample ? COPY.noteSample : COPY.note, COPY.lightingAfter[lighting]].filter(Boolean).join(' ');
       note.hidden = false;
+      nextStep.hidden = false;
       credit.hidden = !fromSample;
       setStatus(fromSample ? COPY.mappedSample : COPY.mapped);
       setActions(useBtn, retryBtn);
