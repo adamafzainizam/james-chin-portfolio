@@ -1,3 +1,32 @@
+# hero3d status (10 Dec 2026, early)
+
+## Done this pass (commits 96f1300, dd61681, 49377e1)
+- Face scan removed completely (src/scan, face.ts, public/mediapipe, @mediapipe/tasks-vision, scan CSS and icons, README lines).
+- Shape keys (tools/blender/keys.py), same order on Mandible, Teeth_Lower, Skin: Advance (10 mm), Retract (6 mm), Cleft, ChinHeight, ChinShift, GonionL_X/Y/Z, GonionR_X/Y/Z (10 mm each at influence 1). JawWidth is gone. The skin takes the bone's displacement field (KD neighbours, fade past 14 mm of tissue, relaxed), except Retract, which has a soft-tissue key so a setback flattens the labiomental fold. Ray-parity test: 0 mandible or lower-teeth vertices outside the skin at every tested extreme combination.
+- Shipped ranges (src/hero3d/history.ts RANGE): projection -12..+16, height -8..+8 (+ is longer), shift -6..+6 (+ is his left), each gonion x -12..+12 (out), y -8..+8 (up), z -8..+8 (forward). Soft ends (rubberband), snap 0.5 mm on release, flick throw capped at 3 mm.
+- Studio: every handle follows the pointer across its three axes (minimum-norm inverse of the screen Jacobian); orbit is blocked while a handle is held. Keyboard: the canvas is the chin; two focusable targets ride over the gonion rings. Left/right forward/back (follows the screen), up/down vertical, PageUp/PageDown sideways, Shift quarter mm, Home neutral, C chin cleft; aria-live summaries. Undo, redo and reset cover every axis. Bigonial span and label in the overlay while a gonion is held or moved.
+- Panel: Height, Shift, Bigonial line under the head readout; slider -12..+16 with honest scale. Labiomental now tracks lip and chin points from neutral (monotone -12..+16: 156.9 to 117.3); poster table in src/lib/profile.ts matches; Method copy reads 128.0 at +6.
+- Leaner face (skin.py depths: infraorbital 5, zygoma 6.5, buccal 13.5, canine 11.5, masseter 15, smaller and lower masseter and buccal pads). Bone fully covered (min 4.1 mm).
+- Framing: wide view offset moved so the chin and ruler clear the panel.
+- Plates: all eight re-rendered with the new face. Revolving Door before: deviated jaw, displaced fragment, swelling, jagged coral line. Durian before: three fragments, dent, two coral lines, 3 mm back and 3 mm short; after is neutral, so the dot moves exactly 3.0 mm (solve_projection in render_set.py). Six Millimetres solved to exactly 6.0 mm. Coral marks re-tuned (strength 1.0) so they stay coral under AgX.
+- GLB 1.95 MB (meshopt, deltas under 0.05 mm zeroed).
+
+## Verified in Chrome (dev server)
+- Console clean on load and after interaction; all resources from localhost:5199 only; GLB loads.
+- Slider +10 gives pogonion 48.0, labiomental 121.7; Skin and Bone sliders, Reset, Handles toggle work. Gonion drag and keyboard on the left gonion work with announcements; undo and redo restore all axes. Front view with both gonions out 10 mm: jaw angles visibly flare, skin follows, bigonial 112.5 mm.
+
+## Not verified / open
+- Drags are very sensitive on a small head (1:1 under the cursor, about 2 px per mm): judge on a real mouse and on touch.
+- Extreme combinations distort a lot (requested ranges); faceting shows in Blender solid view at extremes (the web uses base normals, so less so).
+- Midline plate renders the chin cleft at 1.6x key strength (skin groove about 8.8 mm, bone 3.8 mm) while the copy says 2.0 mm depth: needs a decision (copy or plate).
+- Not done from the brief: humanizer pass on new copy (keyboard help sentence, readout labels), plates checked side by side on the page and at 390 px, mobile panel height check, light theme and reduced-motion recheck, 404, Lighthouse/perf numbers, placeholder list (james@jameschin.example, github.com placeholder link in footer), dist is 3.3 MB and hero3d chunk 735 kB triggers the Vite large-chunk warning.
+- Blender session holds the render rig: never save head.blend now (saved before the rig, after export).
+
+## Pipeline (run in the live Blender, in order)
+scan.py, skin.py, keys.py (re-runnable; the skin chin subdivision runs once per skin mesh), ao.py, export.py. Plates: render_rig.py then render_set.py render_all(); flatten onto #0E1512 and encode (ffmpeg libwebp q80, libaom-av1 crf 32 still-picture).
+
+---
+
 # hero3d status (9 Dec 2026, late)
 
 ## Fixed in this pass (user feedback)
@@ -19,7 +48,6 @@
 - Real mobile device and other browsers. Window resizing in Chrome did not apply, so mobile was checked in a 390 px iframe.
 - The face is sound in profile and three-quarter; the front view still reads as a simplified clay head (lids are heavy, nose a little narrow).
 - The Midline after plate renders the chin cleft at 1.6x the hero's key strength so it reads at page size.
-- Face scan layer (face.ts) still draws all faces in one pass (layer 'all'); it was not retested.
 
 ## Pipeline (run in the live Blender, in order)
 scan.py, skin.py, keys.py (re-runnable), ao.py, export.py. Plates: render_rig.py then render_set.py render_all(); flatten onto #0E1512 and encode (ffmpeg libwebp q80, libaom-av1 crf 32). Never save head.blend after the render rig.
@@ -78,5 +106,4 @@ scan.py, skin.py, keys.py (re-runnable), ao.py, export.py. Plates: render_rig.py
 4. The labiomental raw neutral value is 160 deg (offset to 132). Check that it is monotone in -6..+10.
 5. Overlay layout: the readout overlaps the cleft callout. Lower the ruler (pogY-0.036), right-anchor the readout, and give the caliper and ruler depthTest false. The midline was not visible: check its colour and opacity.
 6. Screenshots not yet taken: +10, -6, cleft on, skin 0.2/0.9, side and three-quarter views (use host.__studio.view(az, polar) on dev.html).
-7. loadFace (face.ts) compiles but has never been run. Test it with src/scan's sample face.
 8. Blender: the zygomatic arch reads as a detached sausage, the ramus/condyle sits away from the skull, and the skin is lumpy at the ears and jaw.
