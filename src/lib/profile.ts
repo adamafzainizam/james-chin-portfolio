@@ -32,6 +32,8 @@ export interface Lateral {
 }
 
 export const UNIT = 2; // viewBox units per mm
+/** x of the lower lip's most forward point: the reference line for projection */
+export const LIP_X = 190;
 const f = (n: number) => Math.round(n * 10) / 10;
 
 /** Catmull-Rom through points, emitted as cubic Béziers. */
@@ -58,50 +60,60 @@ export function lateral(p: LateralParams = {}): Lateral {
   const neck = (p.neck ?? 0) * UNIT;
   const nose = (p.nose ?? 0) * UNIT;
 
-  const pogonion = { x: 186 + proj, y: 204 + drop };
-  const foldPt = { x: 167 - fold + proj * 0.3, y: 166 + drop * 0.25 };
-  const menton = { x: 164 + proj * 0.8, y: 236 + drop };
+  const pogonion = { x: 190 + proj, y: 202 + drop };
+  const foldPt = { x: 174 - fold + proj * 0.3, y: 171 + drop * 0.25 };
+  const menton = { x: 170 + proj * 0.8, y: 228 + drop };
 
   const pts: Pt[] = [
-    { x: 166, y: -4 },
-    { x: 192 + nose * 0.6, y: 20 },
-    { x: 212 + nose, y: 38 },
-    { x: 196 + nose * 0.4, y: 56 },
-    { x: 176, y: 64 },
-    { x: 186, y: 96 },
-    { x: 188 + lip * 0.3, y: 104 },
-    { x: 177, y: 120 },
-    { x: 186 + lip, y: 136 },
-    { x: 181 + lip * 0.6, y: 150 },
+    { x: 150, y: -140 },
+    { x: 158, y: -60 },
+    { x: 168, y: 0 },
+    { x: 190 + nose * 0.5, y: 40 },
+    { x: 210 + nose, y: 72 },
+    { x: 203 + nose * 0.8, y: 85 },
+    { x: 181, y: 94 },
+    { x: 185, y: 106 },
+    { x: 190 + lip * 0.3, y: 120 },
+    { x: 183, y: 132 },
+    { x: 189 + lip, y: 143 },
+    { x: 185 + lip * 0.6, y: 156 },
     foldPt,
-    { x: 180 + proj * 0.85, y: 184 + drop * 0.6 },
+    { x: 183 + proj * 0.85, y: 187 + drop * 0.6 },
     pogonion,
-    { x: 182 + proj * 0.95, y: 222 + drop * 0.9 },
+    { x: 186 + proj * 0.95, y: 216 + drop * 0.9 },
     menton,
-    { x: 128 + proj * 0.25 - neck, y: 250 + drop * 0.5 },
-    { x: 110 - neck, y: 268 },
-    { x: 100 - neck, y: 304 },
+    { x: 132 + proj * 0.25 - neck, y: 242 + drop * 0.5 },
+    { x: 114 - neck, y: 262 },
+    { x: 106 - neck, y: 304 },
   ];
   const line = smooth(pts);
-  return { line, fill: `${line} L0 304 L0 -4 Z`, pogonion, fold: foldPt, menton };
+  return { line, fill: `${line} L0 304 L0 -140 Z`, pogonion, fold: foldPt, menton };
+}
+
+/** A horizontal fade for silhouette fills, so the head dissolves toward the back. */
+export function fadeDef(id: string) {
+  return `<defs><linearGradient id="${id}" x1="0" x2="1" y1="0" y2="0"><stop class="fade-stop" offset="0.05" stop-opacity="0"/><stop class="fade-stop" offset="0.7" stop-opacity="1"/></linearGradient></defs>`;
 }
 
 export interface FrontalParams {
   /** extra jaw width per side in mm */
   width?: number;
+  /** sideways shift of the chin in mm (+ to the viewer's right) */
+  shift?: number;
 }
 
-/** Frontal lower face: jaw outline and lower lip. viewBox 0 0 240 300. */
+/** Frontal lower face: jaw outline and lips. viewBox 0 0 240 300. */
 export function frontal(p: FrontalParams = {}) {
   const w = (p.width ?? 0) * UNIT;
+  const sh = (p.shift ?? 0) * UNIT;
   const jaw = smooth([
     { x: 30 - w, y: -4 },
     { x: 34 - w, y: 90 },
-    { x: 52 - w * 0.6, y: 178 },
-    { x: 86, y: 238 },
-    { x: 120, y: 252 },
-    { x: 154, y: 238 },
-    { x: 188 + w * 0.6, y: 178 },
+    { x: 52 - w * 0.6 + sh * 0.3, y: 178 },
+    { x: 86 + sh * 0.8, y: 238 },
+    { x: 120 + sh, y: 252 },
+    { x: 154 + sh * 0.8, y: 238 },
+    { x: 188 + w * 0.6 + sh * 0.3, y: 178 },
     { x: 206 + w, y: 90 },
     { x: 210 + w, y: -4 },
   ]);
@@ -120,7 +132,7 @@ export function frontal(p: FrontalParams = {}) {
     { x: 158, y: 140 },
   ]);
   // The cleft sits on the midline, from the menton up toward the lip.
-  return { jaw, lip, mouth, cleft: 'M120 251 C119.2 236 119.2 222 120 209', cleftBase: { x: 120, y: 251 } };
+  return { jaw, lip, mouth, cleft: `M${120 + sh} 251 C${119.2 + sh} 236 ${119.2 + sh * 0.6} 222 ${120 + sh * 0.4} 209`, chin: { x: 120 + sh, y: 252 } };
 }
 
 /** Same formula the hero stub uses, so the readout agrees before the 3D loads. */

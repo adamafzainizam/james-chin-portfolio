@@ -1,4 +1,4 @@
-import type { LateralParams } from './profile';
+import type { LateralParams, FrontalParams } from './profile';
 
 // Selected work. Each pair is rendered in Blender from a synthetic model and
 // shipped as public/work/<slug>-before|after.avif with a .webp fallback
@@ -11,7 +11,7 @@ export interface WorkPair {
   /** placeholder drawing used until the renders exist */
   draw:
     | { view: 'lateral'; before: LateralParams; after: LateralParams; cut?: boolean }
-    | { view: 'frontal'; before: { cleft: false }; after: { cleft: true } };
+    | { view: 'frontal'; before: FrontalParams; after: FrontalParams; cleft?: boolean };
 }
 
 export const WORK: Record<string, WorkPair> = {
@@ -24,24 +24,6 @@ export const WORK: Record<string, WorkPair> = {
     },
     draw: { view: 'lateral', before: { proj: -4, fold: 1 }, after: { proj: 2, fold: -0.5 }, cut: true },
   },
-  less: {
-    slug: 'less-exactly',
-    rendered: false,
-    alt: {
-      before: 'Side profile of a synthetic model with a prominent chin.',
-      after: 'The same profile with the chin reduced by four millimetres.',
-    },
-    draw: { view: 'lateral', before: { proj: 6, drop: 1, lip: -1 }, after: { proj: 2, drop: 1, lip: -1 } },
-  },
-  lipline: {
-    slug: 'lip-line',
-    rendered: false,
-    alt: {
-      before: 'Side profile of a synthetic model with a short, retruded chin.',
-      after: 'The same profile with the chin advanced to the line of the lower lip.',
-    },
-    draw: { view: 'lateral', before: { proj: -5, drop: -2, neck: 2 }, after: { proj: 0, drop: 0, neck: 2 } },
-  },
   midline: {
     slug: 'midline',
     rendered: false,
@@ -49,6 +31,24 @@ export const WORK: Record<string, WorkPair> = {
       before: 'Front view of a synthetic model with a smooth chin.',
       after: 'The same face with a shallow chin cleft on the midline.',
     },
-    draw: { view: 'frontal', before: { cleft: false }, after: { cleft: true } },
+    draw: { view: 'frontal', before: {}, after: {}, cleft: true },
+  },
+  door: {
+    slug: 'revolving-door',
+    rendered: false,
+    alt: {
+      before: 'Front view of a synthetic model with the chin pushed to one side.',
+      after: 'The same face with the chin back on the midline.',
+    },
+    draw: { view: 'frontal', before: { shift: 5 }, after: { shift: 0 } },
+  },
+  durian: {
+    slug: 'durian',
+    rendered: false,
+    alt: {
+      before: 'Side profile of a synthetic model with a flattened, shortened chin.',
+      after: 'The same profile with the chin rebuilt to its earlier height and projection.',
+    },
+    draw: { view: 'lateral', before: { proj: -3, drop: -3, fold: -1 }, after: { proj: 0, drop: 0 }, cut: true },
   },
 };

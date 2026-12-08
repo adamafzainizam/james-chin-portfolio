@@ -2,7 +2,7 @@
 // pointer 1:1 and respects where it was grabbed; the revealed layer (the skin)
 // follows a beat behind on a critically damped spring. Keyboard steps and
 // clicks on the frame spring the divider too, from wherever it currently is.
-import { lateral, frontal, type LateralParams } from '../lib/profile';
+import { lateral, frontal, fadeDef, LIP_X, type LateralParams, type FrontalParams } from '../lib/profile';
 import { spring } from '../lib/spring';
 import { clamp, reducedMotion } from '../lib/env';
 import { icon } from './icons';
@@ -10,15 +10,18 @@ import type { WorkPair } from '../lib/work';
 
 function lateralSvg(p: LateralParams, ref: LateralParams | null, cut: boolean, planned: boolean) {
   const g = lateral(p);
-  const lipX = 186 + (p.lip ?? 0) * 2;
+  const lipX = LIP_X + (p.lip ?? 0) * 2;
+  const id = `fade-${Math.random().toString(36).slice(2, 8)}`;
   let ghost = '';
   if (ref) ghost = `<path class="ghost" d="${lateral(ref).line}"/>`;
   const cutLine = cut
     ? `<line class="cut" x1="120" y1="${g.fold.y + 12}" x2="${g.pogonion.x + 14}" y2="${g.fold.y + 6}"/>`
     : '';
-  return `<svg viewBox="0 0 240 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  // Framed so the lip and chin sit on the frame's centre line, under the divider.
+  return `<svg viewBox="66 0 240 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    ${fadeDef(id)}
     <g class="${planned ? 'planned' : 'reference'}">
-      <path class="face" d="${g.fill}"/>
+      <path class="face" fill="url(#${id})" d="${g.fill}"/>
       <line class="lipline" x1="${lipX}" y1="128" x2="${lipX}" y2="262"/>
       ${ghost}${cutLine}
       <path class="contour" d="${g.line}"/>
@@ -27,11 +30,12 @@ function lateralSvg(p: LateralParams, ref: LateralParams | null, cut: boolean, p
   </svg>`;
 }
 
-function frontalSvg(cleft: boolean) {
-  const f = frontal();
+function frontalSvg(p: FrontalParams, cleft: boolean, planned: boolean) {
+  const f = frontal(p);
   return `<svg viewBox="0 0 240 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-    <g class="${cleft ? 'planned' : 'reference'}">
+    <g class="${planned ? 'planned' : 'reference'}">
       <path class="face" d="${f.jaw} Z"/>
+      <line class="lipline" x1="120" y1="60" x2="120" y2="280"/>
       <path class="contour" d="${f.jaw}"/>
       <path class="lip" d="${f.mouth}"/>
       <path class="lip" d="${f.lip}"/>
@@ -60,8 +64,8 @@ export function mountCompare(fig: HTMLElement, pair: WorkPair) {
     before = lateralSvg(d.before, null, false, false);
     after = lateralSvg(d.after, d.before, !!d.cut, true);
   } else {
-    before = frontalSvg(false);
-    after = frontalSvg(true);
+    before = frontalSvg(d.before, false, false);
+    after = frontalSvg(d.after, !!d.cleft, true);
   }
 
   fig.innerHTML = `
