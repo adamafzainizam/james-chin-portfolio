@@ -1,4 +1,4 @@
-exec(open('~/james-chin-portfolio/tools/blender/common.py').read())
+exec(open(__import__('os').path.expanduser('~/Documents/james-chin-portfolio/tools/blender/common.py')).read())
 clear_scene()
 BONE=(0.80,0.76,0.66,1)
 

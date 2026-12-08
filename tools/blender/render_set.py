@@ -1,6 +1,6 @@
 import bpy, os, time
 O=bpy.data.objects; scene=bpy.context.scene
-OUT='~/james-chin-portfolio/tools/renders'
+OUT=__import__('os').path.expanduser('~/Documents/james-chin-portfolio/tools/renders')
 O['JawWidth_dummy'] if False else None
 for n in ('Mandible','Skin'):
     kb=O[n].data.shape_keys.key_blocks

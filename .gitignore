@@ -4,3 +4,6 @@ dist/
 .DS_Store
 tools/renders/
 *.blend1
+.work/
+AGENTS.md
+*.blend

@@ -1,4 +1,4 @@
-exec(open('~/james-chin-portfolio/tools/blender/common.py').read())
+exec(open(__import__('os').path.expanduser('~/Documents/james-chin-portfolio/tools/blender/common.py')).read())
 import math
 O=bpy.data.objects
 # bake transforms so local == world

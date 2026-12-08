@@ -1,5 +1,5 @@
 import bpy, os
-out='~/james-chin-portfolio/public/models/head.glb'
+out=__import__('os').path.expanduser('~/Documents/james-chin-portfolio/public/models/head.glb')
 for m in bpy.data.materials:
     if m.name.startswith('Skin'):
         try: m.surface_render_method='BLENDED'

@@ -1,4 +1,4 @@
-exec(open('~/james-chin-portfolio/tools/blender/common.py').read())
+exec(open(__import__('os').path.expanduser('~/Documents/james-chin-portfolio/tools/blender/common.py')).read())
 for n in ('Skin',):
     if n in bpy.data.objects: bpy.data.objects.remove(bpy.data.objects[n], do_unlink=True)
 parts=[]
