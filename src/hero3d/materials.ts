@@ -27,6 +27,7 @@ export type ShellUniforms = {
 export function boneMaterial() {
   return new MeshPhysicalMaterial({
     color: new Color(0.84, 0.79, 0.69),
+    vertexColors: true, // baked ambient occlusion from tools/blender/ao.py (COLOR_0)
     roughness: 0.5,
     metalness: 0,
     clearcoat: 0.18,
