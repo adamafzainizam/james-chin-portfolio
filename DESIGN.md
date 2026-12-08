@@ -5,6 +5,9 @@ Design read: Experience portfolio for studio hiring reviewers, deadpan clinical-
 ## Persona
 Dr. James Chin, MBBS, FRCS (Plast), Kuala Lumpur. Does one thing: chins. 14 years, 2,143 procedures. Pronounced cleft chin (mentum cleft) is the clinic mark and the signature procedure, "The Cleft".
 
+## Principle: the interface is the craft (from the brief)
+The visitor should feel his craft through the interface, not read about it. UI behaves like surgical instrumentation: millimetre ticks and calipers on measurements, dashed osteotomy cut lines as section dividers and transitions, strict symmetry, a midline everywhere (the cleft as the axis of the layout), motion that moves "bone under skin" (an element slides while its surface follows a beat later). Straight face throughout: it is simply how his interface works.
+
 ## Voice
 Singular only: "I" (James speaking) or "Dr. Chin". No "we", "our", "us" in any visible text, alt text or microcopy: this is one person's portfolio, not a clinic or an agency.
 Dry. Short sentences. Exact numbers. Treats the chin as the most important structure on the face and never explains why. "I do one thing. It sits 38 millimetres below the lower lip." No exclamation marks, no emoji, no em-dashes.
@@ -25,7 +28,7 @@ One radius system: 2px on controls and cards (clinical, sharp), 999px only for t
 ## Structure (RE-SCOPED 8 Dec: this is a PORTFOLIO of James Chin's work, not a clinic website)
 The assignment asks for a creative portfolio for a persona. James is a surgeon-as-sculptor; his portfolio is his body of work. Clinic mechanics (booking, pricing, procedure catalogues, patient intake) are OUT.
 1. Hero: asymmetric split. Name and one deadpan line left; the 3D skull + mandible + translucent skin "studio" right, with the projection slider and play handles. Fits 100dvh. No scroll cue.
-2. Selected Work: four portfolio pieces shown as projects (title, year, technique, a measured result such as "+6 mm projection", short process note), each with a simulated profile before/after drag compare labelled as simulated. GSAP horizontal pinned rail, reduced-motion falls back to a vertical list. Procedure types appear as the technique on each project, not as a service menu.
+2. Selected Work: four portfolio pieces shown as projects (title, year, technique, a measured result such as "+6 mm projection", short process note), each with a before/after drag compare rendered in Blender from synthetic models (no real people), each pair carrying a deadpan consent line. GSAP horizontal pinned rail, reduced-motion falls back to a vertical list. Procedure types appear as the technique on each project, not as a service menu.
 3. About: big plain-type numerals (14 years, 2,143 procedures, 0 other body parts), the single sincere line, and the logo-is-his-chin reveal.
 4. Method: a short three-step strip (Measure, Plan, Move the bone) that ties to the 3D studio, no cards.
 5. Contact: minimal. Email address and a three-field enquiry form ("Commission a chin"), client-side only. No booking, no self-assessment, no pricing.

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scan dev page</title>
+  <link rel="icon" href="data:," />
+  <style>
+    body { margin: 0; padding: 1.5rem; background: #0E1412; color: #E6EBE7; font: 14px/1.5 system-ui, sans-serif; }
+    button, input { font: inherit; }
+    .row { display: flex; gap: 1rem; flex-wrap: wrap; align-items: start; margin-top: 1rem; }
+    canvas { background: #151D1A; border: 1px solid #26322D; max-width: 100%; }
+    figure { margin: 0; } figcaption { color: #8C9A93; font-size: 12px; }
+    pre { white-space: pre-wrap; color: #8C9A93; }
+  </style>
+</head>
+<body>
+  <h1>Scan dev page</h1>
+  <p>Not part of the production build. Exercises src/scan.</p>
+  <button id="open">startScan (modal)</button>
+  <button id="sample">scanFromImage(sample)</button>
+  <label>Image file <input id="file" type="file" accept="image/*" /></label>
+  <div class="row">
+    <figure><canvas id="debug" width="720" height="900"></canvas><figcaption>Landmarks on the source. Chin set coral, jaw contour green, numbered.</figcaption></figure>
+    <figure><canvas id="front" width="480" height="480"></canvas><figcaption>Output positions, front view (X, Z), textured with texture + uvs.</figcaption></figure>
+    <figure><canvas id="side" width="480" height="480"></canvas><figcaption>Output positions, side view (Y, Z). Front is left.</figcaption></figure>
+    <figure><canvas id="tex" width="320" height="320"></canvas><figcaption>Returned texture with UV points.</figcaption></figure>
+  </div>
+  <pre id="out"></pre>
+  <script type="module" src="./dev.ts"></script>
+</body>
+</html>

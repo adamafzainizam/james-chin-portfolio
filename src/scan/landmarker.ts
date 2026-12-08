@@ -60,12 +60,12 @@ async function setMode(l: FaceLandmarker, m: Mode) {
   mode = m;
 }
 
-export async function detectImage(l: FaceLandmarker, img: ImageBitmap | HTMLCanvasElement | HTMLImageElement): Promise<FaceLandmarkerResult> {
+export async function detectImage(l: FaceLandmarker, img: TexImageSource): Promise<FaceLandmarkerResult> {
   await setMode(l, 'IMAGE');
   return l.detect(img);
 }
 
-export async function detectVideo(l: FaceLandmarker, video: HTMLVideoElement, t: number): Promise<FaceLandmarkerResult> {
+export async function detectVideo(l: FaceLandmarker, video: TexImageSource, t: number): Promise<FaceLandmarkerResult> {
   await setMode(l, 'VIDEO');
   return l.detectForVideo(video, t);
 }
