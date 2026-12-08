@@ -34,6 +34,16 @@ Three layers, modelled in Blender: a skull (cranium + maxilla), a mandible with 
 
 Module contract (`src/hero3d/index.ts`): `mountHero(el: HTMLElement, opts): Hero` where `Hero = { setProjection(mm: number): void; setCleft(on: boolean): void; setSkin(opacity: number): void; onMeasure(cb: (m: {pogonionMm: number; labiomentalDeg: number}) => void): void; dispose(): void }`.
 
+## Play mode (interactive editing)
+Direct manipulation, not just sliders. Coral handle rings sit on the pogonion (drag forward/back = advancement/retraction), the gonial angles (drag out/in = jaw width) and the cleft (click toggles, drag depth). Sliders mirror every handle for keyboard and screen-reader users. Undo/redo, reset, and "Save my profile" (PNG of the current view with the readout). Haptic-feeling springs on release.
+
+## Scan my face (stretch feature, on-device only)
+Button "Scan my face" opens camera permission flow with a plain-language privacy line: runs in your browser, nothing uploaded or stored. MediaPipe Face Landmarker (self-hosted wasm and model in public/, no third-party requests) produces 468 landmarks; the captured frame is mapped onto the canonical face mesh as texture; that mesh replaces the generic translucent skin and the skull/mandible scale to fit its jaw width and chin height. The same chin handles then edit the visitor's own face. Honest labelling: "face-mapped from one camera frame, an estimate, not a medical scan". Fallback without camera: "Try a sample face" (a public-domain or generated synthetic image). The visitor's image never leaves the tab; closing the scan frees the camera and the texture.
+
+Contracts:
+- `src/scan/index.ts`: `startScan(host: HTMLElement): Promise<FaceMesh | null>` and `scanFromImage(img: ImageBitmap): Promise<FaceMesh | null>`, `FaceMesh = { positions: Float32Array /*468*3, metres, head-centred, front=-Y, up=+Z*/; uvs: Float32Array; indices: Uint16Array; texture: ImageBitmap; chinIdx: number[]; jawIdx: number[]; jawWidthM: number; chinHeightM: number }`.
+- Extra Hero methods: `loadFace(mesh: FaceMesh): void`, `clearFace(): void`, `setHandlesVisible(on: boolean): void`, `undo(): void`, `redo(): void`, `reset(): void`, `snapshot(): Promise<Blob>`.
+
 ## Motion (every animation motivated)
 Hero entry (hierarchy), slider-to-model coupling (feedback), procedure rail pin (storytelling), case stack (storytelling), button press (feedback). One marquee at most, probably none. No cursor effects.
 
