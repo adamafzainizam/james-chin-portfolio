@@ -30,7 +30,9 @@ One radius system: 2px on controls and cards (clinical, sharp), 999px only for t
 6. Footer: fictional-clinic statement, repo link, theme toggle.
 
 ## 3D hero (Blender -> GLB -> Three.js)
-Stylised head bust modelled in Blender with shape keys: `Advance`, `Retract`, `Cleft`, plus jaw width. The slider drives morph target influences; mono readout shows pogonion position in mm and labiomental angle derived from the influence. Orbit with damping and limits, coral planning lines (dashed incision line, measurement ticks) drawn as Three.js lines in 3D, lazy-loaded chunk, static poster fallback, reduced-motion stops auto-rotate.
+Three layers, modelled in Blender: a skull (cranium + maxilla), a mandible with a prominent chin (mentum), and a translucent skin shell around both. Shape keys: `Advance`, `Retract`, `Cleft` on the mandible chin AND matching soft-tissue keys on the skin shell, plus `JawWidth`. The slider moves bone and skin together, so you see the bone move under the soft tissue. Skin shell is see-through (fresnel rim, back-face fade) so the bone reads clearly. Coral planning lines (dashed osteotomy cut line across the mentum, measurement ticks, pogonion marker) are drawn in 3D in Three.js. Mono readout: pogonion position in mm and labiomental angle derived from the key influence. Orbit with damping and limits; lazy-loaded chunk; static poster fallback; reduced motion stops auto-rotate.
+
+Module contract (`src/hero3d/index.ts`): `mountHero(el: HTMLElement, opts): Hero` where `Hero = { setProjection(mm: number): void; setCleft(on: boolean): void; setSkin(opacity: number): void; onMeasure(cb: (m: {pogonionMm: number; labiomentalDeg: number}) => void): void; dispose(): void }`.
 
 ## Motion (every animation motivated)
 Hero entry (hierarchy), slider-to-model coupling (feedback), procedure rail pin (storytelling), case stack (storytelling), button press (feedback). One marquee at most, probably none. No cursor effects.
