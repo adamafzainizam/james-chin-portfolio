@@ -3,19 +3,47 @@ from mathutils import Vector
 O=bpy.data.objects
 scene=bpy.context.scene
 # ---- render-only extra keys (not in the shipped GLB) ----
+# The two reconstruction cases have to read as injuries at page size, in one glance, while staying
+# a clean medical illustration: displaced fragments with a visible step and gap, a deviated jaw,
+# and a skin shell that follows (swelling or a dent). No wounds, no blood.
 def ss(a,b,x):
     t=max(0.0,min(1.0,(x-a)/(b-a))); return t*t*(3-2*t)
-def add_extra(obj, name, fn):
-    if name in obj.data.shape_keys.key_blocks: return
-    k=obj.shape_key_add(name=name,from_mix=False); k.slider_min=0; k.slider_max=1
-    basis=obj.data.shape_keys.key_blocks['Basis']
+def add_extra(obj, name, fn, lo=0.0):
+    kb=obj.data.shape_keys.key_blocks
+    if name in kb: obj.shape_key_remove(kb[name])
+    k=obj.shape_key_add(name=name,from_mix=False); k.slider_min=lo; k.slider_max=1
+    basis=kb['Basis']
     for i,v in enumerate(obj.data.vertices): k.data[i].co=basis.data[i].co+fn(basis.data[i].co)
-def chinblock(c): return ss(-0.066,-0.080,c.z)*ss(-0.030,-0.062,c.y)
-# Fracture: a step and a groove through the symphysis, right of midline
-add_extra(O['Mandible'],'Fracture',lambda c: Vector((0.0035*ss(0.008,0.012,c.x)*chinblock(c), 0.0016*math.exp(-((c.x-0.010)/0.0016)**2)*chinblock(c)*(1 if c.y<-0.08 else 0), -0.002*ss(0.008,0.012,c.x)*chinblock(c))))
-# Asymmetry: lateral chin shift (soft tissue)
-add_extra(O['Skin'],'Asym',lambda c: Vector((0.007*chinblock(c)*0.9,0,0)))
-add_extra(O['Mandible'],'Asym',lambda c: Vector((0.007*chinblock(c),0,0)))
+def front(c):    # the front half of the symphysis, from below the incisor roots to the lower border
+    return ss(-0.054,-0.064,c.z)*ss(-0.020,-0.050,c.y)*(1-ss(0.030,0.046,abs(c.x)))
+def gauss(c,p,s): return math.exp(-((c-Vector(p)).length**2)/(2*s*s))
+FX=0.0095   # Revolving Door: one parasymphyseal fracture, right of the midline in the front view
+def fracture(c):
+    side=ss(FX-0.0006,FX+0.0006,c.x); w=front(c)
+    rot=max(0.0,c.x-FX)
+    gap=math.exp(-((c.x-FX)/0.0011)**2)*w
+    # the fragment drops, sinks back and rotates outward; the gap opens at the line
+    return Vector((0.0055*side*w, (0.0040+0.12*rot)*side*w + 0.0040*gap, (-0.0060-0.18*rot)*side*w))
+F1,F2=-0.0060,0.0085   # Durian: three fragments split at these x positions
+def comminuted(c):
+    w=front(c); a=1-ss(F1-0.0006,F1+0.0006,c.x); b=ss(F2-0.0006,F2+0.0006,c.x); m=1-a-b
+    gap=(math.exp(-((c.x-F1)/0.0011)**2)+math.exp(-((c.x-F2)/0.0011)**2))*w
+    d=Vector((0,0,0))
+    d+=a*w*Vector((-0.0030,0.0030+0.12*max(0.0,F1-c.x),-0.0045-0.10*max(0.0,F1-c.x)))   # left fragment: drops and tips back
+    d+=m*w*Vector((0.0,0.0060,0.0035))                              # centre fragment: driven in and up
+    d+=b*w*Vector((0.0035,0.0020+0.12*max(0.0,c.x-F2),-0.0060-0.10*max(0.0,c.x-F2)))    # right fragment: drops and swings out
+    d+=Vector((0,0.0040*gap,0))
+    return d
+def deviate(c):  # the anterior mandible swung to one side, fading out towards the angles
+    return Vector((0.015*ss(-0.030,-0.075,c.y)*ss(-0.045,-0.070,c.z),0,0))
+for n in ('Mandible','Teeth_Lower'):
+    add_extra(O[n],'Fracture',fracture)
+    add_extra(O[n],'Comminuted',comminuted)
+    add_extra(O[n],'Asym',deviate,-1.0)
+# skin: the deviation followed by the soft tissue, a swelling over the fracture, and a dented chin
+add_extra(O['Skin'],'Asym',lambda c: deviate(c)*0.95,-1.0)
+add_extra(O['Skin'],'Swelling',lambda c: (c-Vector((0,-0.060,-0.085))).normalized()*0.0065*gauss(c,(0.020,-0.098,-0.086),0.014))
+add_extra(O['Skin'],'Dent',lambda c: Vector((0,0.0035,0.0012))*gauss(c,(-0.004,-0.106,-0.084),0.009) + (c-Vector((0,-0.060,-0.085))).normalized()*0.0030*gauss(c,(0.022,-0.094,-0.090),0.011))
 
 # ---- look ----
 for m in bpy.data.materials:

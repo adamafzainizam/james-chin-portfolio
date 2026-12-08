@@ -39,16 +39,16 @@ MID = [  # (y, z, depth mm) on the midline
 ]
 BIL = [  # (x, y, z, depth mm), mirrored
     (0.033, -0.093, 0.046, 6.0),   # supraorbital
-    (0.033, -0.087, 0.000, 7.5),   # infraorbital
-    (0.050, -0.075, -0.005, 10.0), # zygoma (cheek fullness)
-    (0.062, -0.030, -0.002, 8.0),  # zygomatic arch
+    (0.033, -0.087, 0.000, 5.0),   # infraorbital
+    (0.050, -0.075, -0.005, 6.5),  # zygomatic body: a soft cheekbone, not a round apple cheek
+    (0.062, -0.030, -0.002, 7.0),  # zygomatic arch
     (0.060, -0.055, 0.035, 5.0),   # temple, a slight hollow behind the orbital rim
     (0.062, -0.020, 0.045, 7.5),   # temporalis
-    (0.045, -0.072, -0.030, 20.0), # buccal
-    (0.038, -0.088, -0.040, 16.0), # canine, nasolabial
-    (0.052, -0.040, -0.040, 19.0), # masseter
-    (0.047, -0.032, -0.074, 9.0),  # gonion: the jaw angle reads through
-    (0.036, -0.066, -0.088, 9.5),  # mandibular border
+    (0.045, -0.072, -0.030, 13.5), # buccal
+    (0.038, -0.088, -0.040, 11.5), # canine, nasolabial
+    (0.052, -0.040, -0.040, 15.0), # masseter
+    (0.047, -0.032, -0.074, 7.5),  # gonion: the jaw angle reads through
+    (0.036, -0.066, -0.088, 8.0),  # mandibular border: a clear jaw line from gonion to chin
     (0.020, -0.095, -0.090, 10.0), # chin, lateral
     (0.055, 0.030, 0.080, 5.5), (0.045, 0.060, 0.020, 6.0),
 ]
@@ -109,8 +109,8 @@ for s in (-1, 1):
     S.append((smax(ellip((ex, EYE_Y, EYE_Z), (0.0128, 0.0128, 0.0128)), plane((0, 0.3, 1), (ex, EYE_Y, EYE_Z - 0.0045)), 0.0015), 0.002))
     S.append((capsule((s * 0.016, -0.1035, 0.046), (s * 0.044, -0.0925, 0.044), 0.0030, 0.0022), 0.010))   # brow ridge, soft
     S.append((ellip((s * 0.0128, -0.1165, -0.0115), (0.0072, 0.0085, 0.0062)), 0.006))           # nostril wing
-    S.append((ellip((s * 0.052, -0.042, -0.012), (0.017, 0.042, 0.046)), 0.020))                  # side of the face: masseter, parotid, temporalis
-    S.append((ellip((s * 0.044, -0.072, -0.028), (0.016, 0.020, 0.024)), 0.016))                  # buccal fat under the cheekbone
+    S.append((ellip((s * 0.050, -0.036, -0.030), (0.011, 0.036, 0.036)), 0.016))                  # side of the face: masseter and parotid, low and to the back
+    S.append((ellip((s * 0.042, -0.064, -0.040), (0.009, 0.015, 0.016)), 0.012))                  # buccal fat, small and low: a lean face
     S.append((capsule((s * 0.026, 0.010, -0.075), (s * 0.016, -0.022, -0.165), 0.0110, 0.0085), 0.022))  # sternocleidomastoid: a faint line inside the neck column, not a lump
     # ear: a tilted disc with a rolled rim and a hollow, between brow and nose base
     ec = np.array([s * 0.077, 0.004, 0.011])

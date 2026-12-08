@@ -17,8 +17,8 @@ os.makedirs(OUT, exist_ok=True)
 scene.eevee.taa_render_samples = 128
 for n in ('Mandible', 'Teeth_Lower', 'Skin'):
     kb = O[n].data.shape_keys.key_blocks
-    kb['JawWidth'].slider_min = -1.0
-    if 'Asym' in kb: kb['Asym'].slider_min = -1.0
+    for k in kb:
+        if k.name != 'Basis': k.slider_min = min(k.slider_min, -1.0)
     kb['Cleft'].slider_max = 2.0   # the plate exaggerates the chin cleft a little so it reads at page size
 
 TARGET = Vector((0, -0.025, -0.032))
@@ -27,13 +27,18 @@ CAMS = {  # name: (camera location, lens mm); about 0.36 m of height in frame at
     'front':   (Vector((-0.03, -0.95, -0.050)), 95),   # nearly on-axis and a little low; the key light rakes the chin cleft
     'threeq':  (Vector((-0.67, -0.67, -0.020)), 95),
 }
-# slug: (camera, before keys, after keys, coral fracture line on the before plate, marks)
+# slug: (camera, before keys, after keys, x of each coral fracture line on the before plate, marks)
+# The copy in src/lib/work.ts and index.html states each result; the plates must show exactly that
+# change. Where a figure is a projection, solve_projection() below sets the 'before' Retract value
+# so the soft-tissue pogonion moves by the stated millimetres between the two plates.
 PROJECTS = {
-    'six-millimetres': ('profile', {'Retract': 0.67}, {'Advance': 0.2}, False, 'pog'),
-    'midline':         ('front',   {}, {'Cleft': 1.6}, False, 'mid-open'),
-    'revolving-door':  ('front',   {'Asym': -1.0, 'Fracture': 1.0}, {}, True, 'mid'),
-    'durian':          ('threeq',  {'Retract': 0.5, 'Fracture': 0.7}, {'Advance': 0.3}, True, 'pog'),
+    'six-millimetres': ('profile', {'Retract': 0.7032}, {'Advance': 0.2}, [], 'pog'),
+    'midline':         ('front',   {}, {'Cleft': 1.6}, [], 'mid-open'),
+    'revolving-door':  ('front',   {'Asym': -1.0, 'Fracture': 1.0, 'Swelling': 1.0}, {}, [0.0095], 'mid'),
+    # +3.0 mm projection and 3.0 mm height: before is 3 mm back and 3 mm short, in three fragments
+    'durian':          ('threeq',  {'Retract': 0.405, 'ChinHeight': -0.3, 'Comminuted': 1.0, 'Dent': 1.0}, {}, [-0.0060, 0.0085], 'pog'),
 }
+STATED_MM = {'six-millimetres': 6.0, 'durian': 3.0}
 
 def setstate(vals):
     for n in ('Mandible', 'Teeth_Lower', 'Skin'):
@@ -47,7 +52,8 @@ def setstate(vals):
 def coral_mat():
     m = bpy.data.materials.get('Coral') or bpy.data.materials.new('Coral'); m.use_nodes = True
     nt = m.node_tree; nt.nodes.clear()
-    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.94, 0.30, 0.17, 1); em.inputs['Strength'].default_value = 2.2
+    # a modest strength keeps the coral saturated under AgX (a strong emission washes out to pink)
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.95, 0.24, 0.10, 1); em.inputs['Strength'].default_value = 1.0
     out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(em.outputs[0], out.inputs['Surface'])
     return m
 
@@ -100,19 +106,33 @@ def marks(kind, cam, ref):
         a = Vector((0, -0.12, -0.112)); b = Vector((0, -0.12, -0.135))
         tube('PogDot', [onto_near_plane(a, cam), onto_near_plane(b, cam)], 0.00036)
 
-def fracture_line(on):
-    drop('FractureLine')
-    if not on: return
-    # Trace the front of the posed mandible along the step of the Fracture key (x about 10 mm right
-    # of the midline), with a slight zigzag, and lay a thin coral tube on it.
+def fracture_line(xs, cam=None):
+    for o in [o for o in O if o.name.startswith('FractureLine')]: bpy.data.objects.remove(o, do_unlink=True)
+    # Trace the front of the posed mandible down each fracture, from below the incisor roots to the
+    # lower border, with a jagged zigzag, and lay a coral tube on it.
     dg = bpy.context.evaluated_depsgraph_get(); mn = O['Mandible'].evaluated_get(dg)
-    pts = []
-    for i in range(26):
-        z = -0.066 - i * 0.0013
-        x = 0.0100 + (0.0007 if i % 2 else -0.0007) + 0.002 * (i / 25)
-        ok, loc, nrm, _ = mn.ray_cast(Vector((x, -0.2, z)), Vector((0, 1, 0)))
-        if ok: pts.append(loc + nrm * 0.0004)
-    tube('FractureLine', pts, 0.00045)
+    for k, x0 in enumerate(xs):
+        pts = []
+        for i in range(40):
+            z = -0.055 - i * 0.00135
+            x = x0 + (0.0012 if i % 2 else -0.0012) * (0.6 + 0.4 * ((i * 7) % 3) / 2)
+            ok, loc, nrm, _ = mn.ray_cast(Vector((x, -0.2, z)), Vector((0, 1, 0)))
+            # drawn over the skin shell, like the other marks, so the line is not veiled by it
+            if ok: pts.append(onto_near_plane(loc + nrm * 0.0005, cam) if cam is not None else loc + nrm * 0.0005)
+        if len(pts) > 1: tube(f'FractureLine{k}', pts, 0.0008)
+
+def solve_projection(slug):
+    # set the 'before' Retract so the soft-tissue pogonion moves by the stated mm (bisection)
+    if slug not in STATED_MM: return
+    camname, before, after, crack, kind = PROJECTS[slug]
+    setstate(after); y1 = soft_pogonion().y
+    lo, hi = 0.0, 2.0
+    for _ in range(30):
+        mid = (lo + hi) / 2; b = dict(before, Retract=mid); setstate(b)
+        if soft_pogonion().y - y1 < STATED_MM[slug] / 1000: lo = mid
+        else: hi = mid
+    before['Retract'] = round((lo + hi) / 2, 4)
+    setstate(before); print(slug, 'Retract', before['Retract'], 'soft pogonion change mm', round((soft_pogonion().y - y1) * 1000, 2))
 
 def place_lights(cam):
     # key above and to one side of the camera, fill low on the other side, rim behind the head
@@ -130,7 +150,7 @@ def render(slug, which, res=(1600, 2000), tag=''):
     setstate(before); ref = soft_pogonion()
     setstate(before if which == 'before' else after)
     marks(kind, loc, ref)
-    fracture_line(crack and which == 'before')
+    fracture_line(crack if which == 'before' else [], loc)
     scene.render.resolution_x, scene.render.resolution_y = res
     scene.render.image_settings.file_format = 'PNG'; scene.render.image_settings.color_mode = 'RGBA'
     scene.render.filepath = f'{OUT}/{slug}-{which}{tag}.png'
@@ -138,5 +158,6 @@ def render(slug, which, res=(1600, 2000), tag=''):
     print(slug, which, res, round(time.time() - t, 1), 's')
 
 def render_all(res=(1600, 2000), tag=''):
+    for slug in PROJECTS: solve_projection(slug)
     for slug in PROJECTS:
         for which in ('before', 'after'): render(slug, which, res, tag)
