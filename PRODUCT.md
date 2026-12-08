@@ -4,7 +4,7 @@
 Experience (portfolio showcase). The artifact leads; the interface recedes.
 
 ## What it is
-A fictional plastic surgeon's portfolio: Dr. James Chin, KL-based, treats chins only (genioplasty, mentoplasty). Built as a hiring assignment for a web developer internship. Judged on craft, cohesion, motion, performance, accessibility, and a 3D/WebGL element tied to the profession.
+A creative portfolio website for a fictional persona (the assignment says: portfolio, not business site). The persona is a plastic surgeon; the portfolio shows his work: Dr. James Chin, KL-based, treats chins only (genioplasty, mentoplasty). Built as a hiring assignment for a web developer internship. Judged on craft, cohesion, motion, performance, accessibility, and a 3D/WebGL element tied to the profession.
 
 ## Audience
 Hiring reviewers at a small web studio who have seen many templates. They reward taste, originality and engineering judgment and punish generic AI output.
