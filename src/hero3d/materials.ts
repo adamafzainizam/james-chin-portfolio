@@ -41,7 +41,7 @@ export function boneMaterial() {
 
 export function enamelMaterial() {
   return new MeshPhysicalMaterial({
-    color: new Color(0.93, 0.92, 0.88),
+    color: new Color(0.88, 0.85, 0.78), // close to the bone, so the crown cut on the scan does not read as a seam
     vertexColors: true, // baked occlusion, as on the bone
     roughness: 0.26,
     clearcoat: 0.6,

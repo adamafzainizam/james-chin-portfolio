@@ -17,7 +17,7 @@ export interface WorkPair {
 export const WORK: Record<string, WorkPair> = {
   six: {
     slug: 'six-millimetres',
-    rendered: false,
+    rendered: true,
     alt: {
       before: 'Side profile of a synthetic model with the chin set behind the lower lip.',
       after: 'The same profile with the chin brought six millimetres forward.',
@@ -26,7 +26,7 @@ export const WORK: Record<string, WorkPair> = {
   },
   midline: {
     slug: 'midline',
-    rendered: false,
+    rendered: true,
     alt: {
       before: 'Front view of a synthetic model with a smooth chin.',
       after: 'The same face with a shallow chin cleft on the midline.',
@@ -35,7 +35,7 @@ export const WORK: Record<string, WorkPair> = {
   },
   door: {
     slug: 'revolving-door',
-    rendered: false,
+    rendered: true,
     alt: {
       before: 'Front view of a synthetic model with the chin pushed to one side.',
       after: 'The same face with the chin back on the midline.',
@@ -44,7 +44,7 @@ export const WORK: Record<string, WorkPair> = {
   },
   durian: {
     slug: 'durian',
-    rendered: false,
+    rendered: true,
     alt: {
       before: 'Side profile of a synthetic model with a flattened, shortened chin.',
       after: 'The same profile with the chin rebuilt to its earlier height and projection.',

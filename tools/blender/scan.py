@@ -75,6 +75,12 @@ P = co(mn); n, d = sym_plane(P); c = Vector(P.mean(0))
 xf(mn, Matrix.Translation(c) @ Vector(n).rotation_difference(Vector((1, 0, 0))).to_matrix().to_4x4() @ Matrix.Translation(-c))
 n, d = sym_plane(co(mn)); xf(mn, Matrix.Translation((-d, 0, 0)))
 
+# 4a. the scan has the mouth a few millimetres open; close it 2.5 degrees about the condyles so
+#     the plates and the studio show a resting bite
+P = co(mn); cond = [P[P[:, 0] * sd > 0.03][np.argmax(P[P[:, 0] * sd > 0.03][:, 2])] for sd in (-1, 1)]
+piv = Vector(((cond[0] + cond[1]) / 2).tolist())
+xf(mn, Matrix.Translation(piv) @ Matrix.Rotation(math.radians(-2.5), 4, 'X') @ Matrix.Translation(-piv))
+
 # 4b. a cleaner, stronger mental protuberance (the persona's whole trade): push the front of the
 #     symphysis forward with a smooth falloff, about 2.5 mm at pogonion
 P = co(mn); zlo = P[:, 2].min()
