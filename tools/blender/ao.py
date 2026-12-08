@@ -2,8 +2,8 @@
 # the material colour in three). Run after keys.py and before export.py.
 #   - ambient occlusion: cosine-weighted hemisphere rays against skull, mandible and teeth, so
 #     orbits, nasal aperture, foramina, sutures and the jaw joint get contact shadow;
-#   - cavity: a curvature term from the one-ring, so crests read lighter and grooves darker;
-#   - tint: a slow warm/cool drift like real dry bone (yellower at the face and base, paler vault).
+#   - cavity: a faint curvature term from the one-ring, so crests read a touch lighter;
+#   - tint: a very gentle warm drift. Kept soft on purpose: the look is a clean clay model.
 import bpy, math, random
 import numpy as np
 from mathutils import Vector
@@ -64,11 +64,11 @@ for n in TARGETS:
             hit = tree.ray_cast(p, t * x + bt * y + nrm * z, MAXD)
             if hit[0] is not None: occ += 1.0 - hit[3] / MAXD
         ao = 1.0 - occ / RAYS
-        k = max(0.0, min(1.0, (ao - 0.25) / 0.75)) ** 1.2
-        shade = (0.26 + 0.74 * k) * (1.0 + 0.16 * cav[i])
+        k = max(0.0, min(1.0, (ao - 0.20) / 0.80))
+        shade = (0.46 + 0.54 * k) * (1.0 + 0.05 * cav[i])   # soft: a clay model, not a specimen
         pv = Vector(co[i]); tn = value_noise(pv, 38.0)
         warm = 0.5 + 0.5 * tn
-        r = shade * (1.0 + 0.02 * warm); g = shade * (0.985 - 0.01 * warm); bl = shade * (0.95 - 0.05 * warm)
+        r = shade; g = shade * (0.99 - 0.006 * warm); bl = shade * (0.965 - 0.015 * warm)
         if n.startswith('Teeth'): r, g, bl = shade * 1.0, shade * 0.99, shade * 0.95
         out[i] = (min(1, r), min(1, g), min(1, bl), 1.0)
     attr.data.foreach_set('color', out.ravel())

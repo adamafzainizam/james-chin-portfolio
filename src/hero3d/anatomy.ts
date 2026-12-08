@@ -58,14 +58,25 @@ export function readAnatomy(parts: HeadParts): Anatomy {
   for (let i = 0; i < skin.count; i++) xField[i] = skin.base[i * 3];
   const front = (lo: number) => (a: number, b: number, c: number) =>
     skin.normals[a * 3 + 2] + skin.normals[b * 3 + 2] + skin.normals[c * 3 + 2] > lo;
-  const midline = trimTo(skin, isoContour(skin, xField, 0, front(-0.6))[0] ?? [], (p) => p.z > 0.035 && p.y > -0.15);
+  const midline = bestRun(skin, isoContour(skin, xField, 0, front(-0.6)), (p) => p.z > 0.035 && p.y > -0.15);
   // Just off the midline so a chin cleft does not dent the measured profile.
-  const profile = trimTo(skin, isoContour(skin, xField, 0.008, front(0))[0] ?? [], (p) => p.z > 0.06 && p.y < -0.05 && p.y > -0.115);
+  const profile = bestRun(skin, isoContour(skin, xField, 0.008, front(0)), (p) => p.z > 0.06 && p.y < -0.05 && p.y > -0.115);
 
   const advanceDir = new Vector3(adv[pogonion * 3], adv[pogonion * 3 + 1], adv[pogonion * 3 + 2]);
   advanceDir.divideScalar(Math.max(1e-6, weight[pogonion] * ADVANCE_MM));
 
   return { bone, skin, pogonion, gonion, cleftPoint, osteotomy, midline, profile, advanceDir };
+}
+
+/** Longest kept run over all chains: the nose or lips can split an iso-line into pieces. */
+function bestRun(m: MorphedMesh, chains: EdgePoint[][], keep: (p: Vector3) => boolean): EdgePoint[] {
+  let best: EdgePoint[] = [];
+  for (const c of chains) {
+    if (c.length <= best.length) continue;
+    const run = trimTo(m, c, keep);
+    if (run.length > best.length) best = run;
+  }
+  return best;
 }
 
 /** Longest run of a chain whose base-pose points pass `keep`. */

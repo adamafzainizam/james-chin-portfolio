@@ -75,6 +75,14 @@ P = co(mn); n, d = sym_plane(P); c = Vector(P.mean(0))
 xf(mn, Matrix.Translation(c) @ Vector(n).rotation_difference(Vector((1, 0, 0))).to_matrix().to_4x4() @ Matrix.Translation(-c))
 n, d = sym_plane(co(mn)); xf(mn, Matrix.Translation((-d, 0, 0)))
 
+# 4b. a cleaner, stronger mental protuberance (the persona's whole trade): push the front of the
+#     symphysis forward with a smooth falloff, about 2.5 mm at pogonion
+P = co(mn); zlo = P[:, 2].min()
+NR = np.empty(len(mn.data.vertices) * 3, np.float32); mn.data.vertices.foreach_get('normal', NR); NR = NR.reshape(-1, 3)
+front = np.clip(-NR[:, 1] * 1.5, 0, 1)
+gain = 0.0025 * np.exp(-(P[:, 0] / 0.016) ** 2) * np.exp(-((P[:, 2] - (zlo + 0.011)) / 0.010) ** 2) * front
+P[:, 1] -= gain; mn.data.vertices.foreach_set('co', P.ravel()); mn.data.update()
+
 # 5. pogonion: most anterior midline point 4 to 22 mm above menton
 P = co(mn); zlo = P[:, 2].min()
 c = P[(np.abs(P[:, 0]) < 0.003) & (P[:, 2] > zlo + 0.004) & (P[:, 2] < zlo + 0.022)]
@@ -116,18 +124,31 @@ def split_teeth(o, name, upper, h):
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
         bm.to_mesh(x.data); bm.free()
     return t
+# remesh while the shells are still closed (before the crown cut): closes foramina, pits and the
+# thin perforated walls of the CT. Voxel sizes in metres.
+for o, vs in ((sk, 0.0010), (mn, 0.0008)):
+    bpy.context.view_layer.objects.active = o
+    r = o.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = vs
+    bpy.ops.object.modifier_apply(modifier=r.name)
 split_teeth(sk, 'Teeth_Upper', True, 0.0085)
 split_teeth(mn, 'Teeth_Lower', False, 0.0080)
 
-# 7. decimate to the web budget, light smoothing for CT stair steps, materials
+# 7. clean sculpted look, not a specimen: after the remesh in step 6, smoothing takes out suture
+#    relief and CT texture while keeping the
+#    landmarks (rims, aperture, arch, ramus, chin). Then decimate to the web budget.
+SMOOTH_IT = {'Skull': 10, 'Mandible': 8, 'Teeth_Upper': 8, 'Teeth_Lower': 8}   # about 2 mm of diffusion
+POST_SMOOTH = {'Skull': (30, 0.8), 'Mandible': (20, 0.7), 'Teeth_Upper': (10, 0.6), 'Teeth_Lower': (10, 0.6)}
 O = bpy.data.objects
 for name, target in FACES.items():
     o = O[name]; bpy.context.view_layer.objects.active = o
-    sm = o.modifiers.new('s', 'SMOOTH'); sm.iterations = 2; sm.factor = 0.5
+    sm = o.modifiers.new('s', 'SMOOTH'); sm.iterations = SMOOTH_IT[name]; sm.factor = 0.6
     bpy.ops.object.modifier_apply(modifier=sm.name)
-    d = o.modifiers.new('d', 'DECIMATE'); d.ratio = min(1.0, target / max(1, len(o.data.polygons)))
+    d = o.modifiers.new('d', 'DECIMATE'); d.ratio = min(1.0, target / max(1, sum(len(f.vertices) - 2 for f in o.data.polygons)))
     bpy.ops.object.modifier_apply(modifier=d.name)
-    smooth(o); o.data.name = name; o.data.materials.clear()
+    it, fac = POST_SMOOTH[name]   # on the lighter mesh the same pass reaches further: sutures go
+    sm = o.modifiers.new('s', 'SMOOTH'); sm.iterations = it; sm.factor = fac
+    bpy.ops.object.modifier_apply(modifier=sm.name)
+    o.data.validate(); smooth(o); o.data.name = name; o.data.materials.clear()
     o.data.materials.append(mat('Enamel', (0.93, 0.91, 0.84, 1), 0.35) if name.startswith('Teeth') else mat('Bone', BONE, 0.55))
     P = co(o)
     print(name, len(o.data.vertices), 'verts', len(o.data.polygons), 'faces', P.min(0).round(4), P.max(0).round(4))
