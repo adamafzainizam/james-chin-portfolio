@@ -1,4 +1,32 @@
-# hero3d status (9 Dec 2026)
+# hero3d status (9 Dec 2026, late)
+
+## Fixed in this pass (user feedback)
+- Skin and Bone sliders: each changes only its own layer, smoothly, at any combination. Draw order is explicit: renderOrder 1 skin far layer (back faces and front faces beyond the head centre), 2 a depth-only pass of skull, mandible and teeth at every Bone value, 3 bone and teeth colour (always in the transparent pass, faded by opacity alone, no flag flips), 10 skin near layer, 20+ overlay. The near and far split is a `layer` option of shellMaterial; the studio feeds uCenterDepth every frame. Also fixed: Skin could get stuck at 0 for good (the entry-beat test read 0 as not yet entered).
+- Teeth at Bone 0: the teeth materials were already fading; the visible "teeth" were the skin shell wrapping the teeth through an open mouth slit. skin.py now seals the interior (flood fill through free space at least 2.2 mm from the surface, then grown back), so no inner surface lines the mouth, nose or orbits.
+- Teeth: closed solids from the jaw's distance field (scan.py), crowns 0.15 mm proud of the bone, roots 1.85 mm inside it, blurred for smooth crowns. The bite is closed by a rotation about the condyles plus a 7 mm backward slide (the CT mouth was open, condyles forward): overbite 1.75 mm, overjet 2.4 mm. Teeth_Lower carries the mandible's four keys with the same weights and shares its influence array in the studio.
+- Soft tissue rebuilt (skin.py): tissue depths re-placed on the bone, a closing pass that fills temple and cheek hollows (chin held out so it stays on the bone), eyes with lids, a wedge nose with tip and nostril wings, lips with a closed mouth line, an ear, a floor of the mouth that joins jaw and neck, a tapered neck that slopes back with no side lumps, at least 4.5 mm of cover everywhere (0 bone vertices outside the shell). Shell shader: warm tone, softer fresnel, faint slice lines.
+- Chin cleft: wider and deeper on the skin (5.5 mm, local subdivision at the chin so the groove spans about 400 vertices), slightly stronger on the bone.
+- Selected Work plates: the `<img>` had no sizing (the frame showed the top-left of a 1600x2000 image). Fixed in style.css; all eight plates re-rendered with the whole head and neck, coral reference marks, no clipped highlights. Front pairs start the divider at 30% (WorkPair.start).
+
+## Verified (Chrome, dev server, 9 Dec)
+- Slider grid Skin x Bone at 0, 25, 50, 100: no popping, no holes, each slider independent; also after Projection +10.
+- Projection +10: pogonion vertex moves +10.00 mm in +Z (101.93 to 111.93 mm), readout 38.0 to 48.0, labiomental 116.4. Lower teeth share the mandible influences.
+- Chin cleft switch works; groove visible on the hero chin up close and on the Midline after plate.
+- Work section at desktop width and at 390 px (iframe): plates fill the frame, chin and marks visible, no horizontal overflow.
+- Console clean on load. tsc and npm run build pass. GLB 1.58 MB.
+
+## Not verified / known
+- Real mobile device and other browsers. Window resizing in Chrome did not apply, so mobile was checked in a 390 px iframe.
+- The face is sound in profile and three-quarter; the front view still reads as a simplified clay head (lids are heavy, nose a little narrow).
+- The Midline after plate renders the chin cleft at 1.6x the hero's key strength so it reads at page size.
+- Face scan layer (face.ts) still draws all faces in one pass (layer 'all'); it was not retested.
+
+## Pipeline (run in the live Blender, in order)
+scan.py, skin.py, keys.py (re-runnable), ao.py, export.py. Plates: render_rig.py then render_set.py render_all(); flatten onto #0E1512 and encode (ffmpeg libwebp q80, libaom-av1 crf 32). Never save head.blend after the render rig.
+
+---
+
+# Earlier status (9 Dec 2026)
 
 ## Model (new on 9 Dec)
 - Bone now comes from a CT scan: "Visible Human Male Skull", NIH 3D 3DPX-012260, CC BY (credit text and details in tools/blender/ASSETS.md). Pipeline, run in the live Blender: scan.py, skin.py, keys.py, ao.py, export.py. The source FBX lives in tools/blender/source/ (git-ignored).
