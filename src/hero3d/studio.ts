@@ -1,7 +1,7 @@
 // The studio: scene, render-on-demand loop, plan state with springs, and the
 // direct-manipulation handles. index.ts wraps it in the public Hero contract.
 
-import { Group, type Mesh, PerspectiveCamera, Scene, Vector2, Vector3, type WebGLRenderer } from 'three';
+import { BackSide, FrontSide, Group, Mesh, PerspectiveCamera, Scene, Vector2, Vector3, type WebGLRenderer } from 'three';
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   ADVANCE_MM, JAW_MM, LABIOMENTAL_BASE_DEG, POGONION_BASE_MM, RETRACT_MM, labiomentalRaw, readAnatomy, type Anatomy,
@@ -9,7 +9,7 @@ import {
 import { FaceLayer } from './face';
 import { History, JAW_MAX, JAW_MIN, NEUTRAL, PROJECTION_MAX, PROJECTION_MIN, type Plan } from './history';
 import { loadHead, type HeadParts } from './loader';
-import { boneMaterial, disposeMaterial, enamelMaterial, shellMaterial } from './materials';
+import { boneMaterial, depthOnlyMaterial, disposeMaterial, enamelMaterial, shellMaterial } from './materials';
 import { createOrbit, Pendulum, placeCamera, setDistanceLimits } from './orbit';
 import { HANDLE_IDS, Overlay, type HandleId, type Palette } from './overlay';
 import { Spring, rubberband } from './springs';
@@ -42,7 +42,9 @@ export class Studio {
   private anatomy: Anatomy | null = null;
   private overlay: Overlay | null = null;
   private face: FaceLayer | null = null;
-  private skinMat = shellMaterial();
+  private skinMat = shellMaterial({ side: FrontSide });
+  private skinBackMat = shellMaterial({ side: BackSide, uniforms: this.skinMat.userData.uniforms });
+  private depthMat = depthOnlyMaterial();
   private mats = [boneMaterial(), enamelMaterial()];
   private boneMorph: number[] = [];
   private skinMorph: number[] = [];
@@ -60,6 +62,7 @@ export class Studio {
   private bone = new Spring(1, 1, 0.32, 1e-3);
   private emphasis = Object.fromEntries(HANDLE_IDS.map((id) => [id, new Spring(0, 1, 0.18, 1e-3)])) as Record<HandleId, Spring>;
   private skinTarget = 0.6;
+  private skinEntered = false;
   private handlesVisible = true;
   private hovered: HandleId | null = null;
   private pressed: HandleId | null = null;
@@ -122,11 +125,38 @@ export class Studio {
     parts.skull.material = bone;
     parts.mandible.material = bone;
     parts.teeth.forEach((t) => (t.material = enamel));
-    parts.skin.material = this.skinMat;
-    parts.skin.renderOrder = 10;
     this.morphIndex = parts.mandible.morphTargetDictionary!;
     this.boneMorph = parts.mandible.morphTargetInfluences!;
     this.skinMorph = parts.skin.morphTargetInfluences!;
+    // The lower teeth ride on the mandible: same keys in the same order, so they share its influences.
+    const lower = parts.teeth[1];
+    if (lower.morphTargetInfluences?.length === this.boneMorph.length) lower.morphTargetInfluences = this.boneMorph;
+
+    // Explicit draw order, so each slider only ever changes its own layer:
+    //   1 skin back faces (the far inside of the shell), behind everything
+    //   2 bone depth only, at every Bone value (no inner walls when faded; skin and overlay always test the same depth)
+    //   3 bone and teeth colour, faded by opacity alone
+    //   10 skin front faces, over the bone
+    //   20+ overlay
+    parts.skin.material = this.skinMat;
+    parts.skin.renderOrder = 10;
+    const back = new Mesh(parts.skin.geometry, this.skinBackMat);
+    back.name = 'SkinBack';
+    back.renderOrder = 1;
+    back.morphTargetInfluences = this.skinMorph;
+    back.morphTargetDictionary = parts.skin.morphTargetDictionary;
+    parts.skin.add(back);
+    for (const m of [parts.skull, parts.mandible, ...parts.teeth]) {
+      m.renderOrder = 3;
+      const d = new Mesh(m.geometry, this.depthMat);
+      d.name = `${m.name}Depth`;
+      d.renderOrder = 2;
+      if (m.morphTargetInfluences) {
+        d.morphTargetInfluences = m.morphTargetInfluences;
+        d.morphTargetDictionary = m.morphTargetDictionary;
+      }
+      m.add(d);
+    }
 
     const anatomy = readAnatomy(parts);
     this.anatomy = anatomy;
@@ -159,9 +189,9 @@ export class Studio {
     // Entry: bone first, the soft tissue a beat later, then the plan marks.
     const instant = reducedMotion.matches;
     const later = (ms: number, fn: () => void) => (instant ? fn() : this.later(ms, fn));
-    later(250, () => { this.skin.target = this.skinTarget; this.invalidate(); });
+    later(250, () => { this.skinEntered = true; this.skin.target = this.skinTarget; this.invalidate(); });
     later(650, () => { this.reveal.target = 1; this.invalidate(); });
-    if (instant) { this.skin.set(this.skinTarget); this.reveal.set(1); }
+    if (instant) { this.skinEntered = true; this.skin.set(this.skinTarget); this.reveal.set(1); }
     this.measureDirty = true;
     this.invalidate();
   }
@@ -304,8 +334,9 @@ export class Studio {
 
   setSkin(opacity: number) {
     this.skinTarget = clamp(opacity, 0, 1);
-    // Before the entry beat has run, only remember the value.
-    if (this.skin.target !== 0 || this.skin.value !== 0 || !this.parts) {
+    // Before the entry beat has run, only remember the value. (A flag, not a test for 0: a visitor
+    // can take the skin to 0 and back.)
+    if (this.skinEntered) {
       if (reducedMotion.matches) this.skin.set(this.skinTarget); else this.skin.target = this.skinTarget;
     }
     this.invalidate();
@@ -609,16 +640,18 @@ export class Studio {
 
     const skinOpacity = this.skin.value;
     this.skinMat.userData.uniforms.uOpacity.value = skinOpacity;
-    this.parts!.skin.visible = !this.face && skinOpacity > 0.004;
+    // Material visibility, not mesh visibility: the bone's depth children must keep drawing.
+    const showSkin = !this.face && skinOpacity > 0.004;
+    this.skinMat.visible = showSkin;
+    this.skinBackMat.visible = showSkin;
     this.face?.setOpacity(skinOpacity);
 
-    // Bone and enamel fade together. Below full opacity they stop writing depth so the skin shell
-    // and the far side of the jaw stay readable through them.
-    const boneOpacity = this.bone.value;
+    // Bone and teeth fade together through opacity only. Flags never change, so nothing pops at any
+    // value; the depth pass above keeps the faded bone a single clean layer.
+    const boneOpacity = clamp(this.bone.value, 0, 1);
     for (const m of [this.mats[0], this.mats[1]]) {
       m.opacity = boneOpacity;
-      m.transparent = boneOpacity < 0.995;
-      m.depthWrite = boneOpacity > 0.6;
+      m.visible = boneOpacity > 0.002;
     }
 
     const { height } = this.size();
@@ -691,7 +724,7 @@ export class Studio {
     this.face?.dispose();
     this.overlay?.dispose();
     this.parts?.root.traverse((o) => (o as Mesh).geometry?.dispose());
-    for (const m of [...this.mats, this.skinMat]) disposeMaterial(m);
+    for (const m of [...this.mats, this.skinMat, this.skinBackMat, this.depthMat]) disposeMaterial(m);
     this.lighting.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

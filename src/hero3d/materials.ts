@@ -5,15 +5,27 @@
 // targets and colour management for free. What the injection adds:
 // - fresnel alpha: nearly clear face-on, a lit rim at grazing angles, so the
 //   bone always reads through and the silhouette still reads as a head;
-// - back faces drawn much fainter than front faces (three draws transparent
-//   double-sided meshes back-then-front, which keeps the sort stable);
+// - back faces drawn much fainter than front faces (the studio draws them as a
+//   separate BackSide pass before the bone, the front faces after it);
 // - a height fade so the neck dissolves instead of ending in a cut;
 // - fine horizontal contour lines from screen-space derivatives, like slices
 //   of a scan, with no texture.
 
 import {
-  Color, DoubleSide, MeshPhysicalMaterial, type Material, type Texture, type WebGLProgramParametersWithUniforms,
+  Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, type Material, type Side, type Texture,
+  type WebGLProgramParametersWithUniforms,
 } from 'three';
+
+/**
+ * Depth-only pass for the bone. Drawn before the bone's colour pass, it leaves
+ * the nearest bone surface in the depth buffer at every opacity, so a faded
+ * skull reads as one clean layer (no inner walls, no far side of the jaw) and
+ * the depth the skin and the overlay test against never changes with the
+ * Bone slider.
+ */
+export function depthOnlyMaterial() {
+  return new MeshBasicMaterial({ colorWrite: false, depthWrite: true, depthTest: true });
+}
 
 export type ShellUniforms = {
   uOpacity: { value: number };
@@ -36,6 +48,9 @@ export function boneMaterial() {
     sheenRoughness: 0.7,
     sheenColor: new Color(1, 0.94, 0.86),
     specularIntensity: 0.45,
+    // Always in the transparent pass, after the depth-only pass: see depthOnlyMaterial.
+    transparent: true,
+    depthWrite: false,
   });
 }
 
@@ -47,6 +62,8 @@ export function enamelMaterial() {
     clearcoat: 0.6,
     clearcoatRoughness: 0.18,
     specularIntensity: 0.6,
+    transparent: true,
+    depthWrite: false,
   });
 }
 
@@ -55,8 +72,8 @@ export function enamelMaterial() {
  * the photo replaces the flat tone and a per-vertex `edge` attribute (1 inside,
  * 0 at the open rim) fades the mesh out towards its boundary.
  */
-export function shellMaterial(opts: { map?: Texture; edgeFade?: boolean } = {}) {
-  const uniforms: ShellUniforms = {
+export function shellMaterial(opts: { map?: Texture; edgeFade?: boolean; side?: Side; uniforms?: ShellUniforms } = {}) {
+  const uniforms: ShellUniforms = opts.uniforms ?? {
     uOpacity: { value: 0.6 },
     uRim: { value: new Color('#7FB8A4') },
     uLine: { value: new Color('#C9DDD5') },
@@ -75,7 +92,7 @@ export function shellMaterial(opts: { map?: Texture; edgeFade?: boolean } = {}) 
     specularIntensity: 0.35,
     transparent: true,
     depthWrite: false,
-    side: DoubleSide,
+    side: opts.side ?? DoubleSide,
   });
   const edge = !!opts.edgeFade;
   m.userData.uniforms = uniforms;
