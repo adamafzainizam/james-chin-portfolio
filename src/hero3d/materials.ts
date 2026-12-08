@@ -60,7 +60,7 @@ export function shellMaterial(opts: { map?: Texture; edgeFade?: boolean } = {}) 
     uLine: { value: new Color('#C9DDD5') },
     uFadeLow: { value: -0.168 },
     uFadeHigh: { value: -0.112 },
-    uLineStep: { value: 0.004 },
+    uLineStep: { value: 0.008 },
   };
   const m = new MeshPhysicalMaterial({
     color: opts.map ? new Color(1, 1, 1) : new Color(0.62, 0.47, 0.41),
@@ -103,8 +103,8 @@ export function shellMaterial(opts: { map?: Texture; edgeFade?: boolean } = {}) 
           float slice = 1.0 - smoothstep(0.0, w * 1.2, abs(fract(s - 0.5) - 0.5));
           slice *= smoothstep(2.5, 0.6, w); // drop the lines where they would alias into a fill
           float o = uOpacity;
-          float a = o * (0.1 + 0.9 * fres) + o * o * 0.62 + slice * 0.16 * o;
-          outgoingLight = mix(outgoingLight, uRim, fres * 0.5) + uRim * fres * 0.25 + uLine * slice * 0.18;
+          float a = o * (0.1 + 0.9 * fres) + o * o * 0.62 + slice * 0.07 * o;
+          outgoingLight = mix(outgoingLight, uRim, fres * 0.5) + uRim * fres * 0.25 + uLine * slice * 0.08;
           a *= gl_FrontFacing ? 1.0 : 0.32;
           a *= smoothstep(uFadeLow, uFadeHigh, vHeroPos.y);
           ${edge ? 'a *= smoothstep(0.0, 1.0, vEdge);' : ''}

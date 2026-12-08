@@ -17,7 +17,7 @@ export class WebGLUnavailableError extends Error {
 
 export const FOV = 24;
 /** The point the camera orbits: the lower face, not the middle of the skull. */
-export const ORBIT_TARGET = new Vector3(0, -0.036, 0.03);
+export const ORBIT_TARGET = new Vector3(0, -0.02, 0.03);
 /** Profile facing screen-right, turned a little towards the viewer. */
 export const BASE_AZIMUTH = (-64 * Math.PI) / 180;
 export const BASE_POLAR = (84 * Math.PI) / 180;
@@ -33,12 +33,12 @@ export function createRenderer(canvas?: HTMLCanvasElement): WebGLRenderer {
   r.setClearColor(0x000000, 0);
   r.outputColorSpace = SRGBColorSpace;
   r.toneMapping = NeutralToneMapping;
-  r.toneMappingExposure = 1.05;
+  r.toneMappingExposure = 0.85;
   return r;
 }
 
 export class Lighting {
-  readonly key = new DirectionalLight(new Color('#FFF3E6'), 2.4);
+  readonly key = new DirectionalLight(new Color('#FFF3E6'), 1.7);
   readonly rim = new DirectionalLight(new Color('#CFEDE2'), 2.2);
   readonly kick = new DirectionalLight(new Color('#FFE2D4'), 0.9);
   readonly fill = new HemisphereLight(new Color('#DCE8E3'), new Color('#1A2420'), 0.55);
@@ -78,7 +78,7 @@ export class Lighting {
  */
 export function frame(camera: PerspectiveCamera, w: number, h: number) {
   camera.aspect = w / h;
-  const radius = 0.15;
+  const radius = 0.19;
   const vFov = (FOV * Math.PI) / 180;
   const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
   const wide = camera.aspect > 0.95;

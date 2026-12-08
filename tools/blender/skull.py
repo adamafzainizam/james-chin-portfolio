@@ -11,8 +11,15 @@ U(ell('front',(0,-0.050,0.046),(0.050,0.034,0.036)))       # frontal bone, flows
 U(ell('face',(0,-0.066,-0.012),(0.052,0.042,0.062)))      # midface / maxilla
 U(ell('brow',(0,-0.072,0.042),(0.046,0.014,0.010)))
 for s in (-1,1):
-    U(ell('zyg',(s*0.052,-0.066,-0.004),(0.013,0.026,0.016)))
-    U(ell('arch',(s*0.064,-0.028,0.000),(0.006,0.034,0.008)))
+    U(ell('zyg',(s*0.050,-0.068,-0.010),(0.012,0.022,0.015)))       # zygomatic body (cheekbone)
+    # Zygomatic arch: a thin bowed bar from the cheekbone back to the temporal root, one fused chain.
+    for i in range(11):
+        t=i/10
+        y=-0.062+t*0.080
+        x=s*(0.052+0.016*math.sin(math.pi*min(1,t*1.05)))
+        z=-0.010+t*0.014
+        U(ell('arch',(x,y,z),(0.0045,0.0105,0.0065),seg=24,ring=12))
+    U(ell('troot',(s*0.058,0.016,0.004),(0.009,0.014,0.008)))          # temporal root, seat for the condyle
     U(ell('mast',(s*0.050,0.046,-0.014),(0.011,0.013,0.018)))      # mastoid process
     D(ell('orb',(s*0.029,-0.084,0.030),(0.018,0.022,0.016)))        # orbit
     D(ell('temp',(s*0.074,-0.016,0.026),(0.012,0.030,0.020)))       # shallow temporal fossa
@@ -45,7 +52,8 @@ for i,(x,y,z) in enumerate(path):
         rot=(0,0,ang if sgn==1 else math.pi-ang)
         beads.append(ell('bd',(sgn*x,y,z),(a_,b_,c_),rot=rot,seg=24,ring=12))
 for sgn in (1,-1):
-    beads.append(ell('ramus',(sgn*0.054,0.020,-0.040),(0.0055,0.024,0.042),rot=(-0.12,0,0)))
+    beads.append(ell('ramus',(sgn*0.054,0.014,-0.052),(0.0060,0.030,0.030),rot=(-0.12,0,0)))   # lower ramus plate and gonial angle
+    beads.append(ell('ramus_post',(sgn*0.055,0.030,-0.030),(0.0055,0.010,0.030),rot=(-0.05,0,0)))  # posterior border up to the condyle
     beads.append(ell('cneck',(sgn*0.054,0.018,-0.016),(0.0045,0.007,0.014)))
     beads.append(ell('condyle',(sgn*0.056,0.016,-0.004),(0.0080,0.0075,0.0055)))
     beads.append(ell('coron',(sgn*0.052,-0.003,-0.016),(0.0034,0.008,0.018),rot=(0.25,0,0)))
