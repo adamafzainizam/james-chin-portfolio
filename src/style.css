@@ -257,7 +257,7 @@ input[type='range']:focus-visible { outline-offset: 2px; }
 }
 
 .mark { width: 1.75rem; height: 1.75rem; overflow: visible; }
-.mark path, .logo-large path { fill: none; stroke-linecap: round; stroke-width: 2.25; }
+.mark path, .logo-large path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.25; }
 .mark-jaw { stroke: var(--text); }
 .mark-cleft { stroke: var(--coral); }
 
