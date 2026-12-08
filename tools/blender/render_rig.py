@@ -35,46 +35,49 @@ for m in bpy.data.materials:
         b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
         b.inputs['Base Color'].default_value=(0.89,0.85,0.76,1); b.inputs['Roughness'].default_value=0.42
     if m.name.startswith('Skin'):
-        # Translucent shell, built explicitly as transparent + principled mixed by a fresnel-like
-        # weight (clear face-on, denser at grazing angles), faded out down the neck.
+        # Warm translucent shell: transparent + principled mixed by a facing weight (lighter
+        # face-on, denser at grazing angles), faded out down the neck. No green glow: it read as glass.
         nt=m.node_tree; nt.nodes.clear(); N=nt.nodes.new; L=nt.links.new
-        b=N('ShaderNodeBsdfPrincipled'); b.inputs['Base Color'].default_value=(0.82,0.68,0.60,1); b.inputs['Roughness'].default_value=0.4
-        b.inputs['Emission Color'].default_value=(0.72,0.80,0.72,1)   # a faint glow so the shell lifts off the dark ground
+        b=N('ShaderNodeBsdfPrincipled'); b.inputs['Base Color'].default_value=(0.88,0.69,0.58,1); b.inputs['Roughness'].default_value=0.5
+        try:
+            b.inputs['Subsurface Weight'].default_value=0.0
+            b.inputs['Sheen Weight'].default_value=0.3
+            b.inputs['Emission Color'].default_value=(0.95,0.72,0.60,1); b.inputs['Emission Strength'].default_value=0.06   # lifts the shell off the dark ground
+        except Exception: pass
         tr=N('ShaderNodeBsdfTransparent'); mix=N('ShaderNodeMixShader'); out=N('ShaderNodeOutputMaterial')
-        lw=N('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value=0.5
-        pw=N('ShaderNodeMath'); pw.operation='POWER'; pw.inputs[1].default_value=2.2
-        mr=N('ShaderNodeMapRange'); mr.inputs['To Min'].default_value=0.02; mr.inputs['To Max'].default_value=0.5
+        lw=N('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value=0.45
+        pw=N('ShaderNodeMath'); pw.operation='POWER'; pw.inputs[1].default_value=1.6
+        mr=N('ShaderNodeMapRange'); mr.inputs['To Min'].default_value=0.46; mr.inputs['To Max'].default_value=0.86
         tc=N('ShaderNodeTexCoord'); sz=N('ShaderNodeSeparateXYZ')
         fz=N('ShaderNodeMapRange'); fz.interpolation_type='SMOOTHSTEP'
-        fz.inputs['From Min'].default_value=-0.185; fz.inputs['From Max'].default_value=-0.120
+        fz.inputs['From Min'].default_value=-0.180; fz.inputs['From Max'].default_value=-0.135
         mul=N('ShaderNodeMath'); mul.operation='MULTIPLY'
-        em=N('ShaderNodeMath'); em.operation='MULTIPLY_ADD'; em.inputs[1].default_value=0.6; em.inputs[2].default_value=0.25
         L(lw.outputs['Facing'],pw.inputs[0]); L(pw.outputs[0],mr.inputs['Value'])
         L(tc.outputs['Object'],sz.inputs[0]); L(sz.outputs['Z'],fz.inputs['Value'])
         L(mr.outputs['Result'],mul.inputs[0]); L(fz.outputs['Result'],mul.inputs[1])
-        L(pw.outputs[0],em.inputs[0]); L(em.outputs[0],b.inputs['Emission Strength'])
         L(mul.outputs[0],mix.inputs['Fac']); L(tr.outputs[0],mix.inputs[1]); L(b.outputs[0],mix.inputs[2])
         L(mix.outputs[0],out.inputs['Surface'])
         try: m.surface_render_method='BLENDED'; m.use_backface_culling=True
         except Exception: pass
 scene.render.engine='BLENDER_EEVEE'
 scene.render.resolution_x=1600; scene.render.resolution_y=2000
-scene.view_settings.view_transform='AgX'; scene.view_settings.look='AgX - Medium High Contrast'
+scene.render.film_transparent=True   # flattened onto the page's ground colour at conversion time
+scene.view_settings.view_transform='AgX'; scene.view_settings.look='AgX - Base Contrast'
 w=scene.world or bpy.data.worlds.new('W'); scene.world=w; w.use_nodes=True
-bg=w.node_tree.nodes['Background']; bg.inputs['Color'].default_value=(0.035,0.055,0.048,1); bg.inputs['Strength'].default_value=0.35
-for o in [o for o in O if o.type in ('LIGHT','CAMERA','EMPTY')]: bpy.data.objects.remove(o,do_unlink=True)
-def light(name,kind,loc,energy,color,size=0.5):
+bg=w.node_tree.nodes['Background']; bg.inputs['Color'].default_value=(0.30,0.30,0.29,1); bg.inputs['Strength'].default_value=0.45
+for o in [o for o in O if o.type in ('LIGHT','CAMERA','EMPTY') or o.name in ('RefLine','PogDot','FractureLine')]: bpy.data.objects.remove(o,do_unlink=True)
+tgt=bpy.data.objects.new('Target',None); scene.collection.objects.link(tgt); tgt.location=(0,-0.025,-0.03)
+def light(name,kind,energy,color,size=0.5):
     d=bpy.data.lights.new(name,kind); d.energy=energy; d.color=color
     if kind=='AREA': d.size=size
-    o=bpy.data.objects.new(name,d); scene.collection.objects.link(o); o.location=loc
+    o=bpy.data.objects.new(name,d); scene.collection.objects.link(o)
     t=o.constraints.new('TRACK_TO'); t.target=tgt; t.track_axis='TRACK_NEGATIVE_Z'; t.up_axis='UP_Y'; return o
-tgt=bpy.data.objects.new('Target',None); scene.collection.objects.link(tgt); tgt.location=(0,-0.045,-0.055)
-# Blender 5 EEVEE: these energies are tuned for exposure 0 (the old 90/160/18 W needed -2.6)
-light('Key','AREA',(-0.55,-0.55,0.35),6,(1.0,0.95,0.88),0.6)
-light('Rim','AREA',(0.5,0.30,0.20),22,(0.55,0.88,0.76),0.5)
-light('Fill','AREA',(0.35,-0.6,-0.15),3.5,(0.80,0.90,1.0),0.9)
+# Positions are set per plate relative to the camera (render_set.place_lights).
+light('Key','AREA',7.0,(1.0,0.96,0.90),0.7)
+light('Fill','AREA',4.0,(0.92,0.95,1.0),1.2)
+light('Rim','AREA',9.0,(0.95,0.92,0.88),0.5)
 scene.view_settings.exposure=0.0
 cd=bpy.data.cameras.new('Cam'); cd.lens=95; cam=bpy.data.objects.new('Cam',cd); scene.collection.objects.link(cam); scene.camera=cam
-cam.location=(-0.62,-0.44,-0.02)
+cam.location=(-0.95,-0.025,-0.02)
 t=cam.constraints.new('TRACK_TO'); t.target=tgt; t.track_axis='TRACK_NEGATIVE_Z'; t.up_axis='UP_Y'
 print('rig ready')

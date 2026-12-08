@@ -2,12 +2,14 @@ import type { LateralParams, FrontalParams } from './profile';
 
 // Selected work. Each pair is rendered in Blender from a synthetic model and
 // shipped as public/work/<slug>-before|after.avif with a .webp fallback
-// (1600 x 2000, 4:5). Until a pair is rendered, set `rendered: false` and the
+// (1600 x 2000, 4:5, the whole head and neck with margin). Until a pair is rendered, set `rendered: false` and the
 // compare shows a generated profile drawing instead, so no request 404s.
 export interface WorkPair {
   slug: string;
   rendered: boolean;
   alt: { before: string; after: string };
+  /** where the divider starts, in percent; front views start left of the midline so the chin shows 'after' */
+  start?: number;
   /** placeholder drawing used until the renders exist */
   draw:
     | { view: 'lateral'; before: LateralParams; after: LateralParams; cut?: boolean }
@@ -26,6 +28,7 @@ export const WORK: Record<string, WorkPair> = {
   },
   midline: {
     slug: 'midline',
+    start: 30,
     rendered: true,
     alt: {
       before: 'Front view of a synthetic model with a smooth chin.',
@@ -35,6 +38,7 @@ export const WORK: Record<string, WorkPair> = {
   },
   door: {
     slug: 'revolving-door',
+    start: 30,
     rendered: true,
     alt: {
       before: 'Front view of a synthetic model with the chin pushed to one side.',

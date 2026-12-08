@@ -76,7 +76,7 @@ export function mountCompare(fig: HTMLElement, pair: WorkPair) {
     <div class="cmp-handle">
       <div class="cmp-thumb" role="slider" tabindex="0"
         aria-label="Before and after divider"
-        aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">${icon('arrows')}</div>
+        aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pair.start ?? 50}">${icon('arrows')}</div>
     </div>
     <figcaption class="cmp-sim">${pair.rendered ? 'Rendered from a synthetic model' : 'Drawn from a synthetic model'}</figcaption>`;
 
@@ -91,14 +91,15 @@ export function mountCompare(fig: HTMLElement, pair: WorkPair) {
   const clip = fig.querySelector<HTMLElement>('.cmp-clip')!;
   const inner = fig.querySelector<HTMLElement>('.cmp-inner')!;
 
-  let pos = 50; // bone: where the divider is
+  const start = pair.start ?? 50;
+  let pos = start; // bone: where the divider is
   const setHandle = (v: number) => { handle.style.setProperty('--p', `${v}%`); };
   const setSkin = (v: number) => {
     clip.style.setProperty('--p', `${v}%`);
     inner.style.setProperty('--p', `${v}%`);
   };
-  const skin = spring(50, setSkin, { damping: 1, response: reducedMotion.matches ? 0.001 : 0.16 });
-  const bone = spring(50, (v) => { pos = v; setHandle(v); skin.set(v); aria(v); }, { damping: 1, response: 0.32 });
+  const skin = spring(start, setSkin, { damping: 1, response: reducedMotion.matches ? 0.001 : 0.16 });
+  const bone = spring(start, (v) => { pos = v; setHandle(v); skin.set(v); aria(v); }, { damping: 1, response: 0.32 });
 
   const aria = (v: number) => {
     const r = Math.round(v);
@@ -163,8 +164,8 @@ export function mountCompare(fig: HTMLElement, pair: WorkPair) {
     else bone.set(target);
   });
 
-  aria(50);
-  setHandle(50);
-  setSkin(50);
+  aria(start);
+  setHandle(start);
+  setSkin(start);
 }
 
