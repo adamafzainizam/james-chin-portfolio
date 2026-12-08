@@ -1,0 +1,7 @@
+@import '@fontsource-variable/inter-tight';
+@import '@fontsource/instrument-serif';
+@import '@fontsource/geist-mono';
+:root{--paper:#F1EDE4;--ink:#14201E;--drape:#2F6F5E;--marker:#E2664B;--bone:#D9D2C3;
+ --serif:'Instrument Serif',serif;--sans:'Inter Tight Variable',sans-serif;--mono:'Geist Mono',monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(3rem,10vw,9rem);margin:0}
