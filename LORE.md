@@ -1,0 +1,30 @@
+
+Fictional. Tone: deadpan clinical. The humour is his certainty, never the pain.
+
+## Rule of the lore
+One sincere sentence, stated flatly like a medical history. Everything else is straight-faced. James is never the butt of the joke; his overcommitment is. No joke ever lands on a patient or a visitor.
+
+## Beats
+1. Born in Seremban with a chin cleft deep enough to hold a ten-sen coin. (Chin cleft, never just "cleft": avoids collision with cleft lip and palate.)
+2. Teased about it from age thirteen. Stated once: "Dr. Chin was teased about his chin from the age of thirteen. He has spent his career making sure no one has to be." (The only sincere line on the site.)
+3. Medical school, plastic surgery, craniofacial fellowship. Every colleague offers to fix his chin. He declines.
+4. Opens a clinic that treats one feature. His chin becomes the logo.
+5. Today: 2,143 procedures. His own chin is untouched, on purpose.
+
+## The engine (resolves "does he fix it or celebrate it?")
+He offers both directions: creating, refining and reducing a chin cleft. Most consultations end with no surgery. Mission is acceptance and informed choice, never "fixing insecurity". Dry stat: "Chin clefts retained after consultation: 94%."
+
+## Where it lives (existing copy only, no About page, no timeline component)
+- Hero line: "One feature. Fourteen years of research, most of it personal."
+- Practice paragraph: the single sincere sentence above.
+- Procedures: The Cleft (create / refine / reduce), Advancement, Reduction, Sliding genioplasty. One lore-callback name at most.
+- Case files: SIMULATED projection outcomes on generated silhouettes. No before/after patient photos. Joke: "In accordance with regulations, we do not show befores."
+- One short testimonial about a chin (fictional, flagged fictional in footer).
+- Face-map scan CTA: "You may be a candidate. You may also simply be correct." Scan flow language: "compare to reference", "explore projection". Never "correct your flaw". Opt-out line: "Your chin is already within tolerance."
+- Footer: "Dr. Chin is fictional. His chin is not." / "The logo is not stylised. That is his chin."
+- 404: "No chin found." plus "This page has a gap in it. Dr. Chin can relate."
+
+## Guardrails
+No real school, hospital or patient names. No mocking any real condition. No exclamation marks, emoji, em-dashes. Six jokes total across the site.
+
+Architect: strong with changes (0.8). Pragmatist: strong with changes (0.8). Researcher: strong with changes (0.8). Skeptic: rethink, keep the contradiction, drop the wound (0.75). Resolved: keep the backstory but shrink it to one flat sentence and put the weight on the contradiction.
