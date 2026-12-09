@@ -2,7 +2,7 @@
 // 3D model (src/hero3d) after first paint when WebGL is available. Every
 // control drives both, so nothing depends on the 3D chunk arriving.
 import { lateral, measureFromProjection, fadeDef, LIP_X, UNIT } from '../lib/profile';
-import { clamp, hasWebGL, whenIdle } from '../lib/env';
+import { clamp, hasWebGL, isSoftwareGL, whenIdle } from '../lib/env';
 import type { Axis, Hero, Measure, PlanState, Selection } from '../hero3d';
 import { RANGE } from '../hero3d/history';
 import { mountSheet } from '../ui/sheet';
@@ -467,7 +467,7 @@ export function initHero() {
     stage.dataset.state = 'fallback';
     announce('3D is off in this browser, so this is the planning drawing. It works the same way.', true);
   } else {
-    whenIdle(async () => {
+    const mount3d = async () => {
       try {
         const mod = await import('../hero3d');
         hero = mod.mountHero(canvasHost);
@@ -502,7 +502,23 @@ export function initHero() {
         announce('The 3D model did not load, so this is the planning drawing. It works the same way.', true);
         console.warn(err);
       }
-    });
+    };
+    if (isSoftwareGL()) {
+      // No GPU: drawing the model on the processor is slow, so start with the planning drawing and
+      // let the visitor ask for the 3D view.
+      const load = $<HTMLButtonElement>('#stage-load');
+      stage.dataset.state = 'fallback';
+      load.hidden = false;
+      announce('3D is paused on this device to keep the page fast. The planning drawing works the same way.', true);
+      load.addEventListener('click', () => {
+        load.hidden = true;
+        stage.dataset.state = 'loading';
+        announce('Loading the 3D model.', true);
+        void mount3d();
+      }, { once: true });
+    } else {
+      whenIdle(() => { void mount3d(); });
+    }
   }
 
   mountSheet($('#panel'), $('#sheet-grip'), $('#panel-more'));

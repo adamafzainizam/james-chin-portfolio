@@ -377,6 +377,8 @@ input[type='range']:focus-visible { outline-offset: 2px; }
   max-width: 34ch;
 }
 .stage-status:empty { display: none; }
+.stage-load { position: absolute; left: 1.25rem; top: 4rem; z-index: 2; }
+.stage-load[hidden] { display: none; }
 
 /* Studio panel: a translucent instrument tray over the canvas. */
 .panel {
