@@ -2,6 +2,8 @@
 
 A portfolio site for the fictional Dr. James Chin, a Kuala Lumpur surgeon who treats chins only. The centrepiece is a 3D planning studio: move the chin with the projection slider or the handles and the bone and the soft tissue move together, with pogonion distance and lip angle shown in millimetres and degrees.
 
+Live site: https://jchin.vercel.app
+
 ## Run it
 
 ```
