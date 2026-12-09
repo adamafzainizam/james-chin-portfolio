@@ -8,6 +8,7 @@
 // Hero method is a safe no-op.
 
 import { Studio } from './studio';
+import { CLEFT_ON_MM } from './history';
 
 export type Measure = {
   /** Persona baseline 38 mm below the lower lip, plus the planned projection. */
@@ -25,12 +26,15 @@ export type Measure = {
   bigonialMm?: number;
 };
 
-type GonionMove = { x: number; y: number; z: number };
-/** The plan as edited in 3D, in mm. Gonion axes: x outward, y up, z forward. */
+/** The plan as edited in 3D, in mm. Gonion axes (both sides, mirrored): x outward, y up, z forward. */
 export type PlanState = {
-  projectionMm: number; heightMm: number; shiftMm: number; cleft: boolean;
-  gonionL: GonionMove; gonionR: GonionMove;
+  projectionMm: number; heightMm: number; shiftMm: number; cleft: boolean; cleftMm: number;
+  gonion: { x: number; y: number; z: number };
 };
+/** What the panel's sliders edit: a handle (the gonion pair counts as one), or nothing. */
+export type Selection = 'pogonion' | 'gonion' | 'cleft' | null;
+export type { Axis } from './history';
+import type { Axis } from './history';
 
 export interface Hero {
   setHandlesVisible(on: boolean): void;
@@ -43,6 +47,11 @@ export interface Hero {
   onMeasure(cb: (m: Measure) => void): void;
   /** Called after changes that start in 3D (handle drags, keys, undo, redo, reset) and after setCleft. */
   onState(cb: (s: PlanState) => void): void;
+  /** Set one axis, in mm. `commit` records an undo step (on release or change, not per input event). */
+  setAxis(axis: Axis, mm: number, commit: boolean): void;
+  select(sel: Selection): void;
+  /** Called when the selection changes, from the panel or the 3D view. */
+  onSelect(cb: (sel: Selection) => void): void;
   dispose(): void;
 }
 
@@ -53,7 +62,7 @@ function unavailable(el: HTMLElement): Hero {
   return {
     setHandlesVisible: noop, undo: noop, redo: noop, reset: noop,
     snapshot: async () => new Blob(), setProjection: noop, setCleft: noop, setSkin: noop, setBone: noop,
-    onMeasure: noop, onState: noop, dispose: noop,
+    onMeasure: noop, onState: noop, setAxis: noop, select: noop, onSelect: noop, dispose: noop,
   };
 }
 
@@ -76,10 +85,17 @@ export function mountHero(el: HTMLElement): Hero {
   return {
     setProjection: (mm) => { if (!failed) studio.setPlan({ projection: mm }, 'soon'); },
     setCleft: (on) => {
-      if (failed) return;
-      studio.setPlan({ cleft: on }, 'now');
+      if (failed || (studio.plan.cleft > 0) === on) return;
+      studio.setPlan({ cleft: on ? CLEFT_ON_MM : 0 }, 'now');
       studio.emitState();
     },
+    setAxis: (axis, mm, commit) => {
+      if (failed) return;
+      studio.setPlan({ [axis]: mm }, commit ? 'now' : 'no');
+      studio.emitState();
+    },
+    select: (sel) => { if (!failed) studio.select(sel); },
+    onSelect: (cb) => studio.onSelect(cb),
     setSkin: (o) => { if (!failed) studio.setSkin(o); },
     setBone: (o) => { if (!failed) studio.setBone(o); },
     setHandlesVisible: (on) => { if (!failed) studio.setHandlesVisible(on); },

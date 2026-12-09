@@ -128,6 +128,8 @@ export interface OverlayFrame {
   /** per handle: 0..1 hover/active emphasis and whether it is pressed */
   emphasis: Record<HandleId, number>;
   pressed: HandleId | null;
+  /** handles selected for the panel's sliders */
+  selected: HandleId[];
   cleft: number;
   showMidline: boolean;
 }
@@ -307,7 +309,7 @@ export class Overlay {
       h.ring.material.opacity = base;
       h.ring.material.linewidth = 1.5 + 0.75 * e;
       const filled = h.id === 'cleft' ? 0.85 * f.cleft : 0;
-      h.fill.material.opacity = Math.max(filled, f.pressed === h.id ? 0.28 : 0.12 * e) * base;
+      h.fill.material.opacity = Math.max(filled, f.pressed === h.id ? 0.28 : f.selected.includes(h.id) ? 0.22 : 0.12 * e) * base;
       h.label.sprite.material.opacity = e * base;
       h.label.sprite.position.copy(at).addScaledVector(rightOf(f.camera), (px + 6) * worldPerPx);
       h.label.fit(f.camera.fov, f.viewportH);

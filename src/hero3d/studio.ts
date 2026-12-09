@@ -6,25 +6,27 @@ import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js
 import {
   ADVANCE_MM, KEY_MM, LABIOMENTAL_BASE_DEG, POGONION_BASE_MM, RETRACT_MM, labiomentalRaw, readAnatomy, type Anatomy,
 } from './anatomy';
-import { AXES, History, NEUTRAL, PROJECTION_MAX, PROJECTION_MIN, RANGE, type Axis, type Plan } from './history';
+import { AXES, CLEFT_KEY_MM, CLEFT_ON_MM, History, NEUTRAL, PROJECTION_MAX, PROJECTION_MIN, RANGE, type Axis, type Plan } from './history';
 import { loadHead, type HeadParts } from './loader';
 import { boneMaterial, depthOnlyMaterial, disposeMaterial, enamelMaterial, shellMaterial } from './materials';
 import { createOrbit, Pendulum, placeCamera, setDistanceLimits } from './orbit';
 import { HANDLE_IDS, Overlay, type HandleId, type Palette } from './overlay';
 import { Spring, rubberband } from './springs';
 import { FOV, Lighting, createRenderer, frame, isSoftwareRenderer } from './stage';
-import type { Measure, PlanState } from './index';
+import type { Measure, PlanState, Selection } from './index';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 type MoveId = Exclude<HandleId, 'cleft'>;
-/** Each movable handle drives three axes: forward, vertical, sideways (in that order). */
+/** Each movable handle drives three axes: forward, vertical, sideways (in that order). The two gonions share theirs: they move as a mirrored pair. */
 const HANDLE_AXES: Record<MoveId, [Axis, Axis, Axis]> = {
   pogonion: ['projection', 'height', 'shift'],
-  gonionL: ['gLz', 'gLy', 'gLx'],
-  gonionR: ['gRz', 'gRy', 'gRx'],
+  gonionL: ['gz', 'gy', 'gx'],
+  gonionR: ['gz', 'gy', 'gx'],
 };
 const isMove = (id: HandleId | null): id is MoveId => !!id && id !== 'cleft';
+const selectionOf = (id: HandleId): Selection => (id === 'cleft' ? 'cleft' : id === 'pogonion' ? 'pogonion' : 'gonion');
+const SELECTION_NAME: Record<Exclude<Selection, null>, string> = { pogonion: 'Chin', gonion: 'Gonions', cleft: 'Chin cleft' };
 
 type Drag = {
   id: HandleId;
@@ -38,7 +40,6 @@ type Drag = {
   samples: { t: number; v: number[] }[];
 };
 
-type Values = Record<Axis, number> & { cleft: number };
 
 export class Studio {
   readonly renderer: WebGLRenderer;
@@ -64,15 +65,19 @@ export class Studio {
   private skinMap: number[] = [];
   private morphIndex: Record<string, number> = {};
   private labiomental0 = 0;
-  /** world displacement per mm of each axis, at the handle that drives it */
-  private dirs = {} as Record<Axis, Vector3>;
+  /** world displacement per mm of each axis, at each handle */
+  private dirs = { pogonion: {}, gonionL: {}, gonionR: {} } as Record<MoveId, Partial<Record<Axis, Vector3>>>;
   private retractDir = new Vector3(0, 0, 0.001);
 
   // Plan and motion.
   plan: Plan = { ...NEUTRAL };
   private history = new History();
-  private springs = Object.fromEntries(AXES.map((k) => [k, new Spring(0, k === 'projection' ? 0.78 : 0.8, k === 'projection' ? 0.42 : 0.45, 1e-3)])) as Record<Axis, Spring>;
-  private cleft = new Spring(0, 0.72, 0.5, 1e-3);
+  private springs = Object.fromEntries(AXES.map((k) => [k,
+    k === 'cleft' ? new Spring(0, 0.72, 0.5, 1e-3) : new Spring(0, k === 'projection' ? 0.78 : 0.8, k === 'projection' ? 0.42 : 0.45, 1e-3)])) as Record<Axis, Spring>;
+  private selected: Selection = null;
+  private selectCb: ((s: Selection) => void) | null = null;
+  /** a press on empty space: a tap there (not an orbit) clears the selection */
+  private tap: { pointerId: number; at: Vector2 } | null = null;
   private skin = new Spring(0, 1, 0.32, 1e-3);
   private reveal = new Spring(0, 1, 0.6, 1e-3);
   private bone = new Spring(1, 1, 0.32, 1e-3);
@@ -112,7 +117,7 @@ export class Studio {
     this.live.setAttribute('role', 'status');
     this.help = document.createElement('p');
     this.help.id = `hero-keys-${Math.random().toString(36).slice(2, 8)}`;
-    this.help.textContent = 'Left and right arrows move it forward and back, up and down arrows move it up and down, and Page Up and Page Down move it sideways. Hold Shift for quarter millimetres. Home returns it to neutral. C toggles the chin cleft.';
+    this.help.textContent = 'Left and right arrows move it forward and back, up and down arrows move it up and down, and Page Up and Page Down move it sideways. Hold Shift for quarter millimetres. Home returns it to neutral. C toggles the chin cleft. Enter selects it for the sliders in the planning panel, and Escape clears the selection.';
     for (const p of [this.live, this.help]) {
       Object.assign(p.style, {
         position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap', margin: '0',
@@ -133,7 +138,7 @@ export class Studio {
     c.setAttribute('aria-label', 'Chin projection, height and shift');
     c.setAttribute('aria-valuemin', String(PROJECTION_MIN));
     c.setAttribute('aria-valuemax', String(PROJECTION_MAX));
-    c.setAttribute('aria-keyshortcuts', 'C');
+    c.setAttribute('aria-keyshortcuts', 'C Enter Escape');
     c.setAttribute('aria-describedby', this.help.id);
     c.style.outlineOffset = '-3px';
     c.style.opacity = '0';
@@ -148,11 +153,11 @@ export class Studio {
     p.tabIndex = 0;
     p.setAttribute('role', 'slider');
     p.setAttribute('aria-roledescription', 'jaw angle handle');
-    p.setAttribute('aria-label', id === 'gonionL' ? 'Left gonion' : 'Right gonion');
-    const [lo, hi] = RANGE[id === 'gonionL' ? 'gLx' : 'gRx'];
+    p.setAttribute('aria-label', id === 'gonionL' ? 'Left gonion, moves both gonions' : 'Right gonion, moves both gonions');
+    const [lo, hi] = RANGE.gx;
     p.setAttribute('aria-valuemin', String(lo));
     p.setAttribute('aria-valuemax', String(hi));
-    p.setAttribute('aria-keyshortcuts', 'C');
+    p.setAttribute('aria-keyshortcuts', 'C Enter Escape');
     p.setAttribute('aria-describedby', this.help.id);
     p.hidden = true;
     return p;
@@ -205,7 +210,7 @@ export class Studio {
     const anatomy = readAnatomy(parts);
     this.anatomy = anatomy;
     this.readDirs(anatomy);
-    this.labiomental0 = labiomentalRaw(anatomy, this.skinInfluences(this.influences(values(NEUTRAL))));
+    this.labiomental0 = labiomentalRaw(anatomy, this.skinInfluences(this.influences(NEUTRAL)));
     this.overlay = new Overlay(anatomy, this.palette);
     this.applyPalette();
 
@@ -251,13 +256,13 @@ export class Studio {
       const d = a.bone.delta(key)!;
       return new Vector3(d[v * 3], d[v * 3 + 1], d[v * 3 + 2]).divideScalar(mm);
     };
-    this.dirs.projection = a.advanceDir.clone();
+    this.dirs.pogonion = {
+      projection: a.advanceDir.clone(), height: at('ChinHeight', a.pogonion, KEY_MM), shift: at('ChinShift', a.pogonion, KEY_MM),
+    };
     this.retractDir = at('Retract', a.pogonion, RETRACT_MM).negate(); // per mm of projection, which is negative here
-    this.dirs.height = at('ChinHeight', a.pogonion, KEY_MM);
-    this.dirs.shift = at('ChinShift', a.pogonion, KEY_MM);
     const [r, l] = a.gonion;
-    this.dirs.gLx = at('GonionL_X', l, KEY_MM); this.dirs.gLy = at('GonionL_Y', l, KEY_MM); this.dirs.gLz = at('GonionL_Z', l, KEY_MM);
-    this.dirs.gRx = at('GonionR_X', r, KEY_MM); this.dirs.gRy = at('GonionR_Y', r, KEY_MM); this.dirs.gRz = at('GonionR_Z', r, KEY_MM);
+    this.dirs.gonionL = { gx: at('GonionL_X', l, KEY_MM), gy: at('GonionL_Y', l, KEY_MM), gz: at('GonionL_Z', l, KEY_MM) };
+    this.dirs.gonionR = { gx: at('GonionR_X', r, KEY_MM), gy: at('GonionR_Y', r, KEY_MM), gz: at('GonionR_Z', r, KEY_MM) };
   }
 
   private timers = new Set<number>();
@@ -360,16 +365,18 @@ export class Studio {
   /* --------------------------------------------------------------- the plan */
 
   /** Morph influences, in the mandible's morph order, for a set of axis values. */
-  private influences(v: Values, out: number[] = new Array(Object.keys(this.morphIndex).length).fill(0)) {
+  private influences(v: Plan, out: number[] = new Array(Object.keys(this.morphIndex).length).fill(0)) {
     const ix = this.morphIndex;
     const put = (k: string, x: number) => { if (ix[k] !== undefined) out[ix[k]] = x; };
     put('Advance', Math.max(0, v.projection) / ADVANCE_MM);
     put('Retract', Math.max(0, -v.projection) / RETRACT_MM);
-    put('Cleft', v.cleft);
+    put('Cleft', v.cleft / CLEFT_KEY_MM);
     put('ChinHeight', v.height / KEY_MM);
     put('ChinShift', v.shift / KEY_MM);
-    put('GonionL_X', v.gLx / KEY_MM); put('GonionL_Y', v.gLy / KEY_MM); put('GonionL_Z', v.gLz / KEY_MM);
-    put('GonionR_X', v.gRx / KEY_MM); put('GonionR_Y', v.gRy / KEY_MM); put('GonionR_Z', v.gRz / KEY_MM);
+    // The pair is mirrored: each side's X key already points outward, so both take the same value.
+    for (const side of ['L', 'R']) {
+      put(`Gonion${side}_X`, v.gx / KEY_MM); put(`Gonion${side}_Y`, v.gy / KEY_MM); put(`Gonion${side}_Z`, v.gz / KEY_MM);
+    }
     return out;
   }
 
@@ -378,8 +385,8 @@ export class Studio {
     return out;
   }
 
-  private springValues(): Values {
-    const v = { cleft: this.cleft.value } as Values;
+  private springValues(): Plan {
+    const v = {} as Plan;
     for (const k of AXES) v[k] = this.springs[k].value;
     return v;
   }
@@ -388,13 +395,12 @@ export class Studio {
   setPlan(next: Partial<Plan>, commit: 'now' | 'soon' | 'no' = 'now', animate = true) {
     const p = { ...this.plan, ...next };
     for (const k of AXES) p[k] = clamp(p[k], RANGE[k][0], RANGE[k][1]);
-    const changed = p.cleft !== this.plan.cleft || AXES.some((k) => p[k] !== this.plan[k]);
+    const changed = AXES.some((k) => p[k] !== this.plan[k]);
     this.plan = p;
     const instant = !animate || reducedMotion.matches;
     for (const k of AXES) {
       if (instant) this.springs[k].set(p[k]); else this.springs[k].target = p[k];
     }
-    if (instant) this.cleft.set(p.cleft ? 1 : 0); else this.cleft.target = p.cleft ? 1 : 0;
     if (changed) {
       this.measureDirty = true;
       this.updateAria();
@@ -422,9 +428,22 @@ export class Studio {
   emitState() {
     const p = this.plan;
     this.stateCb?.({
-      projectionMm: p.projection, heightMm: p.height, shiftMm: p.shift, cleft: p.cleft,
-      gonionL: { x: p.gLx, y: p.gLy, z: p.gLz }, gonionR: { x: p.gRx, y: p.gRy, z: p.gRz },
+      projectionMm: p.projection, heightMm: p.height, shiftMm: p.shift, cleft: p.cleft > 0, cleftMm: p.cleft,
+      gonion: { x: p.gx, y: p.gy, z: p.gz },
     });
+  }
+
+  onSelect(cb: (s: Selection) => void) {
+    this.selectCb = cb;
+  }
+
+  /** Select a handle for the panel's sliders (the gonion pair is one), or nothing. */
+  select(sel: Selection) {
+    if (sel === this.selected) return;
+    this.selected = sel;
+    this.selectCb?.(sel);
+    this.announce(sel ? `${SELECTION_NAME[sel]} selected. The sliders for it are in the planning panel.` : 'Nothing selected.');
+    this.invalidate();
   }
 
   setSkin(opacity: number) {
@@ -468,7 +487,7 @@ export class Studio {
     let lab = LABIOMENTAL_BASE_DEG - p.projection * 1.4;
     let bigonialMm: number | undefined;
     if (this.anatomy) {
-      const infl = this.influences(values(p));
+      const infl = this.influences(p);
       const raw = labiomentalRaw(this.anatomy, this.skinInfluences(infl));
       lab = LABIOMENTAL_BASE_DEG + (raw - this.labiomental0);
       bigonialMm = Math.round(this.bigonial(infl) * 10) / 10;
@@ -477,7 +496,7 @@ export class Studio {
       pogonionMm: POGONION_BASE_MM + p.projection,
       labiomentalDeg: Math.round(lab * 10) / 10,
       projectionMm: p.projection,
-      cleft: p.cleft,
+      cleft: p.cleft > 0,
       heightMm: p.height,
       shiftMm: p.shift,
       bigonialMm,
@@ -523,7 +542,7 @@ export class Studio {
   private screenPerMm(id: MoveId, axis: Axis) {
     const at = this.overlay!.handles[id].at;
     const r = this.canvas.getBoundingClientRect();
-    return this.toScreen(at.clone().add(this.dirs[axis]), r).sub(this.toScreen(at, r));
+    return this.toScreen(at.clone().add(this.dirs[id][axis]!), r).sub(this.toScreen(at, r));
   }
 
   private pointerDown(e: PointerEvent) {
@@ -531,6 +550,7 @@ export class Studio {
     this.stopIdle();
     const at = this.local(e);
     const id = this.hit(at, e.pointerType !== 'mouse');
+    this.tap = id ? null : { pointerId: e.pointerId, at };
     if (!id || !this.overlay || !this.anatomy) return;
     // The handle owns this pointer: orbit must not start.
     e.stopImmediatePropagation();
@@ -583,18 +603,23 @@ export class Studio {
     while (d.samples.length > 2 && d.samples[d.samples.length - 1].t - d.samples[0].t > 100) d.samples.shift();
     this.setPlan(next, 'no', false);
     d.axes.forEach((k, i) => this.springs[k].set(raw[i])); // 1:1 under the pointer, past the soft end too
+    this.emitState(); // the panel's sliders follow live
   }
 
   private pointerUp(e: PointerEvent, cancelled = false) {
+    const t = this.tap;
+    if (t && t.pointerId === e.pointerId) {
+      this.tap = null;
+      if (!cancelled && this.local(e).distanceTo(t.at) < 5) this.select(null); // a tap on empty space
+    }
     const d = this.drag;
     if (!d || e.pointerId !== d.pointerId) return;
-    if (d.id === 'cleft') {
-      const over = this.hit(this.local(e), e.pointerType !== 'mouse') === 'cleft';
-      if (!cancelled && over) this.toggleCleft();
-      this.endDrag(false);
-      return;
+    if (!cancelled && !d.moved) {
+      // A click on a ring selects it for the sliders; on the chin cleft it also turns the chin cleft on.
+      this.select(selectionOf(d.id));
+      if (d.id === 'cleft' && this.plan.cleft === 0) this.toggleCleft();
     }
-    this.endDrag(!cancelled);
+    this.endDrag(!cancelled && d.moved);
   }
 
   /** Finish a drag: project the release velocity, snap to 0.5 mm, hand the velocity to the springs. */
@@ -624,9 +649,9 @@ export class Studio {
   }
 
   private toggleCleft() {
-    this.setPlan({ cleft: !this.plan.cleft }, 'now');
+    this.setPlan({ cleft: this.plan.cleft > 0 ? 0 : CLEFT_ON_MM }, 'now');
     this.emitState();
-    this.announce(this.plan.cleft ? 'Chin cleft on.' : 'Chin cleft off.');
+    this.announce(this.plan.cleft > 0 ? 'Chin cleft on.' : 'Chin cleft off.');
   }
 
   private keyDown(id: MoveId, e: KeyboardEvent) {
@@ -649,6 +674,8 @@ export class Studio {
       case 'PageDown': axis = side; next[side] = this.plan[side] - step; break;
       case 'Home': for (const k of HANDLE_AXES[id]) next[k] = 0; break;
       case 'c': case 'C': this.toggleCleft(); e.preventDefault(); this.stopIdle(); return;
+      case 'Enter': case ' ': this.select(selectionOf(id)); e.preventDefault(); return;
+      case 'Escape': if (this.selected) { this.select(null); e.preventDefault(); } return;
       default: return;
     }
     e.preventDefault();
@@ -669,7 +696,7 @@ export class Studio {
     this.canvas.setAttribute('aria-valuetext', this.handleSummary('pogonion'));
     for (const id of ['gonionR', 'gonionL'] as const) {
       const el = this.proxies[id];
-      el.setAttribute('aria-valuenow', String(p[id === 'gonionL' ? 'gLx' : 'gRx']));
+      el.setAttribute('aria-valuenow', String(p.gx));
       el.setAttribute('aria-valuetext', this.handleSummary(id));
     }
   }
@@ -679,13 +706,13 @@ export class Studio {
     if (id === 'pogonion') {
       return `Projection ${spoken(p.projection, 'plus', 'minus')}, height ${spoken(p.height, 'plus', 'minus')}, shift ${spoken(p.shift, 'left', 'right')}.`;
     }
-    const [z, y, x] = HANDLE_AXES[id];
-    const w = this.anatomy ? `, bigonial width ${fmtNum(Math.round(this.bigonial(this.influences(values(p))) * 10) / 10)} millimetres` : '';
-    return `${id === 'gonionL' ? 'Left' : 'Right'} gonion ${spoken(p[x], 'out', 'in')}, ${spoken(p[y], 'up', 'down')}, ${spoken(p[z], 'forward', 'back')}${w}.`;
+    const w = this.anatomy ? `, bigonial width ${fmtNum(Math.round(this.bigonial(this.influences(p)) * 10) / 10)} millimetres` : '';
+    return `Both gonions ${spoken(p.gx, 'out', 'in')}, ${spoken(p.gy, 'up', 'down')}, ${spoken(p.gz, 'forward', 'back')}${w}.`;
   }
 
   private summary() {
-    return `${this.handleSummary('pogonion')} ${this.plan.cleft ? 'Chin cleft on.' : 'Chin cleft off.'}`;
+    const c = this.plan.cleft;
+    return `${this.handleSummary('pogonion')} ${this.handleSummary('gonionL')} ${c > 0 ? `Chin cleft ${fmtNum(c)} millimetres deep.` : 'Chin cleft off.'}`;
   }
 
   private announceTimer = 0;
@@ -713,11 +740,12 @@ export class Studio {
   private renderFrame(dt: number): boolean {
     const t0 = performance.now();
     let moving = false;
-    for (const s of [...Object.values(this.springs), this.cleft, this.skin, this.bone, this.reveal]) moving = s.step(dt) || moving;
+    for (const s of [...Object.values(this.springs), this.skin, this.bone, this.reveal]) moving = s.step(dt) || moving;
     const active = this.drag?.id ?? null;
+    const selected = HANDLE_IDS.filter((id) => this.selected && selectionOf(id) === this.selected);
     for (const id of HANDLE_IDS) {
       const e = this.emphasis[id];
-      e.target = id === active || id === this.hovered || (id === this.focusedHandle && !this.hovered) ? 1 : 0;
+      e.target = id === active || id === this.hovered || selected.includes(id) || (id === this.focusedHandle && !this.hovered) ? 1 : 0;
       moving = e.step(dt) || moving;
     }
     moving = this.pendulum.step(dt, this.camera, this.controls) || moving;
@@ -748,9 +776,9 @@ export class Studio {
 
     // The chin block's displacement, for the moved cut line.
     const block = new Vector3()
-      .addScaledVector(v.projection >= 0 ? this.dirs.projection : this.retractDir, v.projection)
-      .addScaledVector(this.dirs.height, v.height)
-      .addScaledVector(this.dirs.shift, v.shift);
+      .addScaledVector(v.projection >= 0 ? this.dirs.pogonion.projection! : this.retractDir, v.projection)
+      .addScaledVector(this.dirs.pogonion.height!, v.height)
+      .addScaledVector(this.dirs.pogonion.shift!, v.shift);
 
     const { height } = this.size();
     this.overlay!.update({
@@ -764,7 +792,8 @@ export class Studio {
       handlesVisible: this.handlesVisible,
       emphasis: Object.fromEntries(HANDLE_IDS.map((id) => [id, clamp(this.emphasis[id].value, 0, 1)])) as Record<HandleId, number>,
       pressed: this.pressed,
-      cleft: clamp(this.cleft.value, 0, 1),
+      selected,
+      cleft: clamp(this.springs.cleft.value / CLEFT_ON_MM, 0, 1),
       showMidline: true,
     });
     this.placeProxies();
@@ -858,10 +887,6 @@ function readPalette(el: HTMLElement): Palette {
     ink: v('--bg', '#0E1412'),
     light,
   };
-}
-
-function values(p: Plan): Values {
-  return { ...p, cleft: p.cleft ? 1 : 0 };
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
