@@ -16,7 +16,7 @@ Hiring reviewers at a small web studio who have seen many templates. They reward
 - The 3D jaw/profile is the hero and a working tool, not decoration.
 
 ## Hard rules
-- Singular voice only: never "we", "our" or "us" in visible copy. One man, one portfolio.
+- Singular voice only: never "we", "our" or "us" in visible copy. One man, one portfolio. Since 9 Dec the site is written by James Chin in the first person ("I", "my").
 - Zero em-dashes or en-dashes anywhere in visible copy (use hyphen, comma, period).
 - No emoji, no exclamation marks, no scroll cues, no section-number eyebrows, no decorative dots.
 - Public repo: nothing personal about the real author.

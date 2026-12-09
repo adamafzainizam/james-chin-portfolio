@@ -9,7 +9,7 @@ Dr. James Chin, MBBS, FRCS (Plast), Kuala Lumpur. Does one thing: chins. 14 year
 The visitor should feel his craft through the interface, not read about it. UI behaves like surgical instrumentation: millimetre ticks and calipers on measurements, dashed osteotomy cut lines as section dividers and transitions, strict symmetry, a midline everywhere (the cleft as the axis of the layout), motion that moves "bone under skin" (an element slides while its surface follows a beat later). Straight face throughout: it is simply how his interface works.
 
 ## Voice
-Singular only: "I" (James speaking) or "Dr. Chin". No "we", "our", "us" in any visible text, alt text or microcopy: this is one person's portfolio, not a clinic or an agency.
+Singular only: "I" (James speaking, the whole site is first person since 9 Dec). No third person about Dr. Chin in site copy. No "we", "our", "us" in any visible text, alt text or microcopy: this is one person's portfolio, not a clinic or an agency.
 Dry. Short sentences. Exact numbers. Treats the chin as the most important structure on the face and never explains why. "I do one thing. It sits 38 millimetres below the lower lip." No exclamation marks, no emoji, no em-dashes.
 
 ## Theme and palette (dark surgical theatre, one theme, light variant via prefers-color-scheme and a toggle)
@@ -43,18 +43,14 @@ Module contract (`src/hero3d/index.ts`): `mountHero(el: HTMLElement, opts): Hero
 ## Play mode (interactive editing)
 Direct manipulation, not just sliders. Coral handle rings sit on the pogonion (drag forward/back = advancement/retraction), the gonial angles (drag out/in = jaw width) and the cleft (click toggles, drag depth). Sliders mirror every handle for keyboard and screen-reader users. Undo/redo, reset, and "Save my profile" (PNG of the current view with the readout). Haptic-feeling springs on release.
 
-## Scan my face (stretch feature, on-device only)
-Button "Scan my face" opens camera permission flow with a plain-language privacy line: runs in your browser, nothing uploaded or stored. MediaPipe Face Landmarker (self-hosted wasm and model in public/, no third-party requests) produces 468 landmarks; the captured frame is mapped onto the canonical face mesh as texture; that mesh replaces the generic translucent skin and the skull/mandible scale to fit its jaw width and chin height. The same chin handles then edit the visitor's own face. Honest labelling: "face-mapped from one camera frame, an estimate, not a medical scan". Fallback without camera: "Try a sample face" (a public-domain or generated synthetic image). The visitor's image never leaves the tab; closing the scan frees the camera and the texture.
-
-Contracts:
-- `src/scan/index.ts`: `startScan(host: HTMLElement): Promise<FaceMesh | null>` and `scanFromImage(img: ImageBitmap): Promise<FaceMesh | null>`, `FaceMesh = { positions: Float32Array /*468*3, metres, head-centred, front=-Y, up=+Z*/; uvs: Float32Array; indices: Uint16Array; texture: ImageBitmap; chinIdx: number[]; jawIdx: number[]; jawWidthM: number; chinHeightM: number }`.
-- Extra Hero methods: `loadFace(mesh: FaceMesh): void`, `clearFace(): void`, `setHandlesVisible(on: boolean): void`, `undo(): void`, `redo(): void`, `reset(): void`, `snapshot(): Promise<Blob>`.
+## Face scan
+Scrapped on 9 Dec 2026 by decision of the owner; the feature and its assets were removed. Do not rebuild it.
 
 ## Motion (every animation motivated)
 Hero entry (hierarchy), slider-to-model coupling (feedback), procedure rail pin (storytelling), case stack (storytelling), button press (feedback). One marquee at most, probably none. No cursor effects.
 
 ## Humour budget (six jokes, all deadpan)
-The cleft as logo and procedure; "I do one thing"; exactness about millimetres; a patient testimonial about a chin; a 404 titled "No chin found"; the footer disclaimer ("Dr. Chin is fictional. His chin is not.").
+The cleft as logo and procedure; "I do one thing"; exactness about millimetres; a patient testimonial about a chin; a 404 titled "No chin found"; the footer disclaimer ("I am fictional. My chin is not.").
 
 ## Craft gates
 360px to 4K, keyboard accessible, visible focus, reduced motion, WCAG AA, clean console, Lighthouse 90+, fonts self-hosted, 3D lazy loaded, `min-h-[100dvh]`, no hand-rolled icon SVG paths (use Phosphor), no fake-precise spec tables.

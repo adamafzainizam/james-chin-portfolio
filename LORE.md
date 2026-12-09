@@ -29,12 +29,12 @@ Treatment language stays real: fixation, graft, advancement, symmetry restored t
 - Procedures: The Cleft (create / refine / reduce), Advancement, Reduction, Sliding genioplasty. One lore-callback name at most.
 - Selected Work (four projects: two aesthetic, two reconstruction of absurd accidents): before/after pairs rendered in Blender from synthetic models, no real people. Each pair carries one deadpan consent line, e.g. "Patient consented. Patient is a skull." or "Consent obtained from the patient and the patient's mother." Pick one or two; do not repeat the same gag on every project.
 - One short testimonial about a chin (fictional, flagged fictional in footer).
-- Face-map scan CTA: "You may be a candidate. You may also simply be correct." Scan flow language: "compare to reference", "explore projection". Never "correct your flaw". Opt-out line: "Your chin is already within tolerance."
-- Footer: "Dr. Chin is fictional. His chin is not." / "The logo is his chin. It also spells his initials."
-- 404: "No chin found." plus "This page has a gap in it. Dr. Chin can relate."
+- (Face-map scan CTA removed 9 Dec: the feature was scrapped.)
+- Footer: "I am fictional. My chin is not." / "The logo is my chin. It also spells my initials."
+- 404: "No chin found." plus "This page has a gap in it. I can relate."
 
 ## Guardrails
-Voice: singular only. First person "I" (as James) or third person "Dr. Chin". Never "we", "our" or "us" anywhere in the site: it is one man's portfolio, not a practice or a studio. Say "my work", "my method".
+Voice: singular only, and since 9 Dec the whole site is written by James in the first person ("I", "my"). No third person about Dr. Chin in site copy. Never "we", "our" or "us" anywhere in the site: it is one man's portfolio, not a practice or a studio. Say "my work", "my method".
 No real school, hospital or patient names. No mocking any real condition. No exclamation marks, emoji, em-dashes. Six jokes total across the site.
 
 Architect: strong with changes (0.8). Pragmatist: strong with changes (0.8). Researcher: strong with changes (0.8). Skeptic: rethink, keep the contradiction, drop the wound (0.75). Resolved: keep the backstory but shrink it to one flat sentence and put the weight on the contradiction.
