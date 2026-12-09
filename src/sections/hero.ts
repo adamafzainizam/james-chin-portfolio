@@ -3,7 +3,8 @@
 // control drives both, so nothing depends on the 3D chunk arriving.
 import { lateral, measureFromProjection, fadeDef, LIP_X, UNIT } from '../lib/profile';
 import { clamp, hasWebGL, whenIdle } from '../lib/env';
-import type { Hero, Measure } from '../hero3d';
+import type { Axis, Hero, Measure, PlanState, Selection } from '../hero3d';
+import { RANGE } from '../hero3d/history';
 import { mountSheet } from '../ui/sheet';
 
 type State = { projection: number; cleft: boolean; skin: number; bone: number };
@@ -240,11 +241,123 @@ export function initHero() {
   btnReset.addEventListener('click', reset);
 
   stage.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && selected && !e.defaultPrevented) { hero?.select(null); return; }
     if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
     if ((e.target as HTMLElement).matches('input[type="text"], textarea')) return;
     e.preventDefault();
     if (e.shiftKey) redo(); else undo();
   });
+
+  /* ------------------------------------------- handle selection, sliders */
+  // Selecting a handle (its ring in 3D, Enter on it, or the segmented control) puts a slider in the
+  // panel for each of its axes. Sliders and the 3D view drive the same plan, both ways.
+  type AxisDef = { axis: Axis; label: string; pos: string; neg: string };
+  const AXIS_SETS: Record<Exclude<Selection, null>, AxisDef[]> = {
+    pogonion: [
+      { axis: 'height', label: 'Height', pos: 'longer', neg: 'shorter' },
+      { axis: 'shift', label: 'Shift', pos: 'to his left', neg: 'to his right' },
+    ],
+    gonion: [
+      { axis: 'gx', label: 'Width', pos: 'out', neg: 'in' },
+      { axis: 'gy', label: 'Up, down', pos: 'up', neg: 'down' },
+      { axis: 'gz', label: 'Forward, back', pos: 'forward', neg: 'back' },
+    ],
+    cleft: [{ axis: 'cleft', label: 'Depth', pos: 'deep', neg: '' }],
+  };
+  const pick = $('#handle-pick');
+  const axisGroup = $('#axis-group');
+  const plan3d: Record<Axis, number> = { projection: 0, height: 0, shift: 0, gx: 0, gy: 0, gz: 0, cleft: 0 };
+  let selected: Selection = null;
+  let sliderActive: HTMLInputElement | null = null;
+  const sliders = new Map<Axis, { input: HTMLInputElement; out: HTMLOutputElement; def: AxisDef }>();
+
+  const spokenAxis = (d: AxisDef, v: number) => (v === 0 ? '0 millimetres, neutral'
+    : `${Math.abs(v)} ${Math.abs(v) === 1 ? 'millimetre' : 'millimetres'} ${v > 0 ? d.pos : d.neg}`.trim());
+  const fmtAxis = (d: AxisDef, v: number) => (d.axis === 'cleft' ? `${v.toFixed(1)} mm` : fmtMm(v));
+
+  function paintSlider(axis: Axis) {
+    const sl = sliders.get(axis);
+    if (!sl) return;
+    const v = plan3d[axis];
+    if (sl.input !== sliderActive) sl.input.value = String(v);
+    sl.out.value = fmtAxis(sl.def, v);
+    sl.out.classList.toggle('is-moved', v !== 0);
+    sl.input.setAttribute('aria-valuetext', spokenAxis(sl.def, v));
+    fill(sl.input, 0, v);
+  }
+
+  function showSelection(sel: Selection) {
+    selected = sel;
+    pick.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
+      const on = (b.dataset.sel || null) === sel;
+      b.setAttribute('aria-checked', String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    sliders.clear();
+    axisGroup.replaceChildren();
+    axisGroup.hidden = !sel;
+    if (!sel) return;
+    axisGroup.setAttribute('aria-label', `${pick.querySelector(`[data-sel="${sel}"]`)!.textContent} sliders`);
+    for (const def of AXIS_SETS[sel]) {
+      const [min, max] = RANGE[def.axis];
+      const row = document.createElement('div');
+      row.className = 'axis-row';
+      const id = `ax-${def.axis}`;
+      row.innerHTML = `<label for="${id}">${def.label}</label>
+        <div class="axis-track" style="--zero: ${((-min) / (max - min)) * 100}%">
+          <input type="range" id="${id}" min="${min}" max="${max}" step="0.25" value="0" title="Double-click to return to zero" />
+        </div>
+        <output for="${id}"></output>`;
+      const input = row.querySelector('input')!;
+      const out = row.querySelector('output')!;
+      sliders.set(def.axis, { input, out, def });
+      const send = (commit: boolean) => {
+        // Pointer drags snap to the half millimetre, like the handles; the keys below step finer.
+        const v = sliderActive ? Math.round(Number(input.value) * 2) / 2 : Number(input.value);
+        plan3d[def.axis] = v;
+        hero?.setAxis(def.axis, v, commit);
+        paintSlider(def.axis);
+      };
+      input.addEventListener('pointerdown', () => { sliderActive = input; });
+      input.addEventListener('input', () => send(false));
+      input.addEventListener('change', () => { send(true); sliderActive = null; paintSlider(def.axis); });
+      input.addEventListener('dblclick', () => { input.value = '0'; sliderActive = null; send(true); });
+      input.addEventListener('keydown', (e) => {
+        const step = e.shiftKey ? 0.25 : 0.5;
+        const dir = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0;
+        if (e.key === 'Escape') { e.preventDefault(); hero?.select(null); pick.querySelector<HTMLButtonElement>('[data-sel=""]')!.focus(); return; }
+        if (!dir) return;
+        e.preventDefault();
+        input.value = String(Math.min(max, Math.max(min, Math.round((Number(input.value) + dir * step) / 0.25) * 0.25)));
+        send(true);
+      });
+      axisGroup.append(row);
+      paintSlider(def.axis);
+    }
+  }
+
+  pick.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-sel]');
+    if (b) hero?.select((b.dataset.sel || null) as Selection);
+  });
+  pick.addEventListener('keydown', (e) => {
+    const btns = [...pick.querySelectorAll<HTMLButtonElement>('button')];
+    const i = btns.indexOf(document.activeElement as HTMLButtonElement);
+    const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!d || i < 0) return;
+    e.preventDefault();
+    const next = btns[(i + d + btns.length) % btns.length];
+    next.focus();
+    hero?.select((next.dataset.sel || null) as Selection);
+  });
+
+  function onPlan(s: PlanState) {
+    Object.assign(plan3d, {
+      projection: s.projectionMm, height: s.heightMm, shift: s.shiftMm, cleft: s.cleftMm, gx: s.gonion.x, gy: s.gonion.y, gz: s.gonion.z,
+    });
+    for (const axis of sliders.keys()) paintSlider(axis);
+    if (state.cleft !== s.cleft) { state = { ...state, cleft: s.cleft }; render(); }
+  }
 
   /* -------------------------------------- direct manipulation on poster */
   // The pogonion is a handle: drag it forward or back, 1:1, from where it was
@@ -360,6 +473,8 @@ export function initHero() {
         hero = mod.mountHero(canvasHost);
         push3d(null);
         hero.setHandlesVisible(btnHandles.getAttribute('aria-pressed') === 'true');
+        hero.onState(onPlan);
+        hero.onSelect(showSelection);
         hero.onMeasure((m) => {
           if (!live3d) return;
           showMeasure(m);
@@ -380,6 +495,7 @@ export function initHero() {
         stage.dataset.state = 'ready';
         btnUndo.disabled = false;
         btnRedo.disabled = false;
+        pick.hidden = false;
         announce('');
       } catch (err) {
         stage.dataset.state = 'fallback';

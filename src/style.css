@@ -438,6 +438,26 @@ input[type='range']:focus-visible { outline-offset: 2px; }
 .range-scale .zero { position: absolute; left: 42.857%; transform: translateX(-50%); }
 
 .panel-more { display: grid; gap: 0.8rem; }
+
+/* Handle selection: a segmented control, then one compact slider row per axis of the selected handle. */
+.handle-pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--r); }
+.handle-pick[hidden], .axis-group[hidden] { display: none; }
+.handle-pick button {
+  min-height: 2.25rem; padding: 0.3rem 0.25rem; border: 0; border-right: 1px solid var(--line);
+  background: transparent; color: var(--muted); font-size: 0.8125rem; white-space: nowrap;
+  transition: background-color 160ms, color 160ms;
+}
+.handle-pick button:last-child { border-right: 0; }
+.handle-pick button:hover { color: var(--text); background: var(--surface-2); }
+.handle-pick button[aria-checked='true'] { color: var(--text); background: var(--surface-2); box-shadow: inset 0 -2px 0 var(--coral); }
+.handle-pick button:focus-visible { outline-offset: -3px; }
+.axis-group { display: grid; gap: 0.1rem; }
+.axis-row { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr) 4.75rem; align-items: center; gap: 0.6rem; font-size: 0.8125rem; }
+.axis-row output { font-family: var(--mono); font-size: 0.8125rem; font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; white-space: nowrap; }
+.axis-row output.is-moved { color: var(--coral); }
+/* the zero tick under each track */
+.axis-track { position: relative; }
+.axis-track::after { content: ''; position: absolute; left: var(--zero, 50%); bottom: 0.2rem; width: 1px; height: 0.3rem; background: var(--muted); pointer-events: none; }
 .range-stack { display: grid; gap: 0.8rem; }
 .panel-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem; align-items: end; }
 
