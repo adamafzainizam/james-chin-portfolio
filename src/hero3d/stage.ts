@@ -37,6 +37,18 @@ export function createRenderer(canvas?: HTMLCanvasElement): WebGLRenderer {
   return r;
 }
 
+/** True when the browser is rendering WebGL on the CPU (no GPU): SwiftShader, llvmpipe and friends. */
+export function isSoftwareRenderer(r: WebGLRenderer): boolean {
+  try {
+    const gl = r.getContext();
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+    return /swiftshader|llvmpipe|software|basic render/i.test(name);
+  } catch {
+    return false;
+  }
+}
+
 export class Lighting {
   readonly key = new DirectionalLight(new Color('#FFF3E6'), 1.7);
   readonly rim = new DirectionalLight(new Color('#CFEDE2'), 2.2);

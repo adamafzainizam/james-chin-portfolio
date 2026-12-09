@@ -12,7 +12,7 @@ import { boneMaterial, depthOnlyMaterial, disposeMaterial, enamelMaterial, shell
 import { createOrbit, Pendulum, placeCamera, setDistanceLimits } from './orbit';
 import { HANDLE_IDS, Overlay, type HandleId, type Palette } from './overlay';
 import { Spring, rubberband } from './springs';
-import { FOV, Lighting, createRenderer, frame } from './stage';
+import { FOV, Lighting, createRenderer, frame, isSoftwareRenderer } from './stage';
 import type { Measure, PlanState } from './index';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -237,6 +237,10 @@ export class Studio {
     later(250, () => { this.skinEntered = true; this.skin.target = this.skinTarget; this.invalidate(); });
     later(650, () => { this.reveal.target = 1; this.invalidate(); });
     if (instant) { this.skinEntered = true; this.skin.set(this.skinTarget); this.reveal.set(1); }
+    // The idle swing keeps the render loop running, so it never starts without a GPU (every frame would
+    // saturate the main thread) and it always stops after a few seconds to save battery.
+    if (isSoftwareRenderer(this.renderer)) this.pendulum.stop();
+    else later(10000, () => this.pendulum.stop());
     this.measureDirty = true;
     this.invalidate();
   }
