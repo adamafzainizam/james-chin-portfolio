@@ -1,3 +1,4 @@
+# Dr. James Chin: lore
 
 Fictional. Tone: deadpan clinical. The humour is his certainty, never the pain.
 
@@ -37,7 +38,6 @@ Treatment language stays real: fixation, graft, advancement, symmetry restored t
 Voice: singular only, and since 9 Dec the whole site is written by James in the first person ("I", "my"). No third person about Dr. Chin in site copy. Never "we", "our" or "us" anywhere in the site: it is one man's portfolio, not a practice or a studio. Say "my work", "my method".
 No real school, hospital or patient names. No mocking any real condition. No exclamation marks, emoji, em-dashes. Six jokes total across the site.
 
-Architect: strong with changes (0.8). Pragmatist: strong with changes (0.8). Researcher: strong with changes (0.8). Skeptic: rethink, keep the contradiction, drop the wound (0.75). Resolved: keep the backstory but shrink it to one flat sentence and put the weight on the contradiction.
 
 ## Joke budget (revised)
 Hard cap of eight, not six: the two accident cases cost two. Spend them on: logo-is-his-chin, 'I do one thing', the two accident case notes, the consent line (one or two pairs only), the testimonial, the 404, the footer. Everything else plays completely straight. If the count runs over, cut the testimonial first.
