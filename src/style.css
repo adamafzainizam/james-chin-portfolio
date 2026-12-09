@@ -971,8 +971,8 @@ input[type='range']:focus-visible { outline-offset: 2px; }
 @media (max-width: 767px) {
   .masthead { padding-block: 1.1rem; }
   .masthead ul { gap: 1rem; }
-  .project .compare { aspect-ratio: 1 / 1; }
-
+  /* the plates are 4:5 with a margin around the head: keep the native ratio so nothing is trimmed */
+  .project .compare { aspect-ratio: 4 / 5; }
 }
 
 @media (max-width: 420px) {
