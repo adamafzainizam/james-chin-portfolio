@@ -187,7 +187,7 @@ export class Overlay {
     ticks.set([0, this.rulerY, z0, 0, this.rulerY, z1], tickCount * 6);
     this.ticks = makeSegments(tickCount + 1, this.track(lineMat(P.muted, 1, { opacity: 0.9 })));
     writeLine(this.ticks, ticks, false);
-    for (const mm of [RULER_MIN, 0, 10]) {
+    for (const mm of [RULER_MIN, 0, RULER_MAX]) {
       const l = new Label(10, P.muted, new Vector2(0.5, 1.15));
       l.set(mm === 0 ? '0' : mm > 0 ? `+${mm}` : `−${-mm}`);
       l.sprite.position.set(0, this.rulerY, this.neutralPog.z + mm / 1000);
