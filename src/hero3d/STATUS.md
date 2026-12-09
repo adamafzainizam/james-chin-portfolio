@@ -1,3 +1,12 @@
+# hero3d status (10 Dec 2026)
+
+## Mirrored gonions and slider control (commits 1113ffb, 465e597)
+- The gonions are one mirrored pair in state, history and speech (axes gx out/in, gy up/down, gz forward/back; the GLB's per-side keys both take the same value, no re-export). Dragging or keying either ring moves both.
+- Selection: click a ring (no drag), Enter on a focused handle, or the panel's None / Chin / Gonions / Chin cleft control. Escape, a tap on empty space or None clears it. Selected rings are filled and emphasised.
+- The panel shows a slider per axis of the selection (Chin: Height, Shift, with Projection staying the top slider; Gonions: Width, Up/down, Forward/back; Chin cleft: Depth 0 to 3.5 mm, the switch sets 2 mm). Two-way bound, one undo step per gesture, 0.5 mm steps (Shift 0.25), double-click to zero, zero tick, plain aria-valuetext.
+- Verified in Chrome: picker, Enter on the canvas, a click on a gonion ring; sliders move bone, skin and lower teeth; a gonion drag mirrors (both gonions at x ±53.3 mm) and the sliders follow; undo, redo, reset; cleft slider and switch stay in step; console clean; 390 px iframe: sliders in the collapsed sheet, no horizontal overflow. tsc and build pass.
+- Not done: humanizer pass on the new labels and announcements; real touch device; at 390 px the bigonial label overlaps the gonion label.
+
 # hero3d status (10 Dec 2026, early)
 
 ## Done this pass (commits 96f1300, dd61681, 49377e1)
