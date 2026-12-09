@@ -1,4 +1,4 @@
-// "Commission a chin": three fields, checked in the browser, sent nowhere.
+// Contact: three fields, checked in the browser, sent nowhere.
 // Errors appear under their field after a first submit, then update as the
 // visitor types; the first invalid field takes focus.
 import { icon } from '../ui/icons';
@@ -52,7 +52,7 @@ export function initContact() {
     if (firstBad) { firstBad.el.focus(); return; }
 
     const first = rules[0].el.value.trim().split(/\s+/)[0];
-    doneText.textContent = `Thank you, ${first}. This form is a demonstration, so nothing was sent. For a real chin, use the email address instead.`;
+    doneText.textContent = `Thank you, ${first}. This form is a demonstration, so nothing was sent. To write to me, use the email address instead.`;
     form.hidden = true;
     done.hidden = false;
     done.focus();
